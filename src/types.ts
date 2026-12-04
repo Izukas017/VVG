@@ -1,6 +1,6 @@
 import type { JSONContent } from '@tiptap/react'
 
-export type EntryType = 'character' | 'place' | 'thing' | 'group' | 'event' | 'lore'
+export type EntryType = 'character' | 'place' | 'thing' | 'group' | 'event' | 'lore' | 'map'
 
 export interface World {
   id: string
@@ -22,6 +22,9 @@ export interface Folder {
 
 export interface InfoField { key: string; value: string }
 
+/** Chincheta sobre un mapa: posición relativa (0..1) y la entrada a la que apunta. */
+export interface MapPin { id: string; x: number; y: number; entryId: string }
+
 export interface Entry {
   id: string
   worldId: string
@@ -33,7 +36,9 @@ export interface Entry {
   infobox: InfoField[]
   tags: string[]
   content: JSONContent | null
-  links: string[] // ids de entradas mencionadas (para backlinks)
+  links: string[] // ids de entradas mencionadas o con chincheta (para backlinks)
+  mapId?: string | null // mapa de Gato MapMaker (solo tipo 'map')
+  pins?: MapPin[]
   createdAt: number
   updatedAt: number
 }

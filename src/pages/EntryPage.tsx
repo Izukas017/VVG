@@ -8,6 +8,7 @@ import type { Entry, EntryType, InfoField } from '../types'
 import { Editor, collectMentions } from '../components/Editor'
 import { TypeIcon } from '../components/TypeIcon'
 import { Cover } from '../components/Cover'
+import { MapPanel, mergeLinks } from '../components/MapPanel'
 import { fileToDataURL, timeAgo } from '../util'
 
 const DEFAULT_FIELDS: Record<EntryType, string[]> = {
@@ -17,6 +18,7 @@ const DEFAULT_FIELDS: Record<EntryType, string[]> = {
   group: ['Tipo', 'Líder', 'Sede', 'Fundación'],
   event: ['Fecha', 'Lugar', 'Resultado'],
   lore: ['Categoría'],
+  map: ['Región', 'Escala'],
 }
 
 export function EntryPage() {
@@ -51,7 +53,7 @@ function EntryView({ entry }: { entry: Entry }) {
     setSaving(true)
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(async () => {
-      await patch({ content: c, links: collectMentions(c) })
+      await patch({ content: c, links: mergeLinks(collectMentions(c), entry.pins) })
       setSaving(false)
     }, 400)
   }
@@ -119,6 +121,7 @@ function EntryView({ entry }: { entry: Entry }) {
 
         <div className="mt-8 flex flex-col gap-10 xl:flex-row">
           <article className="min-w-0 flex-1">
+            {entry.type === 'map' && <MapPanel entry={entry} mentions={collectMentions(entry.content)} />}
             <Editor worldId={entry.worldId} entryId={entry.id} content={entry.content} onChange={onContent} />
           </article>
 

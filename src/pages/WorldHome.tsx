@@ -43,7 +43,8 @@ function WorldHomeView({ world }: { world: World }) {
         <div className="gilt-rule" />
         <section className="mt-10" aria-labelledby="contents">
           <h2 id="contents" className="display mb-4 text-[1.75rem] text-parch">Contenido</h2>
-          <div className="grid overflow-hidden rounded-xl border border-bronze bg-night-2 sm:grid-cols-2 lg:grid-cols-3 [&>*]:border-bronze [&>*]:border-b sm:[&>*:nth-child(odd)]:border-r lg:[&>*]:border-r-0 lg:[&>*:not(:nth-child(3n))]:border-r lg:[&>*:nth-last-child(-n+3)]:border-b-0">
+          <div className="overflow-hidden rounded-xl border border-bronze bg-night-2">
+          <div className="-mb-px -mr-px grid sm:grid-cols-2 lg:grid-cols-4 [&>*]:border-b [&>*]:border-r [&>*]:border-bronze">
             {TYPES.map(t => {
               const of = entries.filter(e => e.type === t)
               return (
@@ -58,6 +59,7 @@ function WorldHomeView({ world }: { world: World }) {
                 </div>
               )
             })}
+          </div>
           </div>
         </section>
 

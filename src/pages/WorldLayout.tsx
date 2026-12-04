@@ -2,12 +2,13 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
-  ArrowLeft, ChevronDown, ChevronRight, Compass, FolderPlus, Home, Menu, MoreHorizontal, Pencil, Plus, Search, Trash2, X,
+  ArrowLeft, ChevronDown, Map as MapIcon, ChevronRight, Compass, FolderPlus, Home, Menu, MoreHorizontal, Pencil, Plus, Search, Trash2, X,
 } from 'lucide-react'
 import { createEntry, createFolder, db, deleteFolder, touchedThisSession } from '../db'
 import type { Entry, Folder } from '../types'
 import { TypeIcon } from '../components/TypeIcon'
 import { SearchPalette } from '../components/SearchPalette'
+import { mapmakerUrl } from '../maps'
 
 export function WorldLayout() {
   const { worldId = '' } = useParams()
@@ -77,6 +78,7 @@ export function WorldLayout() {
         </button>
         <NavLink end to={`/w/${worldId}`} className={navItem}><Home size={17} aria-hidden /> Portada</NavLink>
         <NavLink to={`/w/${worldId}/explore`} className={navItem}><Compass size={17} aria-hidden /> Explorar</NavLink>
+        <a href={mapmakerUrl({ returnHash: location.pathname })} className={navItem({ isActive: false })}><MapIcon size={17} aria-hidden /> Gato MapMaker</a>
       </nav>
       <div className="mx-4 mt-4 gilt-rule opacity-60" />
       <div className="flex items-center justify-between px-4 pb-1 pt-3">

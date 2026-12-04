@@ -137,6 +137,7 @@ export const TYPE_META: Record<EntryType, { label: string; plural: string; code:
   group: { label: 'Grupo', plural: 'Grupos', code: 'GR' },
   event: { label: 'Evento', plural: 'Eventos', code: 'EV' },
   lore: { label: 'Lore', plural: 'Lore', code: 'LO' },
+  map: { label: 'Mapa', plural: 'Mapas', code: 'MA' },
 }
 
 export const TYPES = Object.keys(TYPE_META) as EntryType[]

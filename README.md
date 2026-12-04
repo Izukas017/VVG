@@ -14,6 +14,16 @@ Herramienta de worldbuilding: mundos, wiki y entradas enlazadas. Web + app de es
 - **Carpetas** anidadas con arrastrar y soltar.
 - **Portada de la wiki** por secciones, **Explorar** con filtros por tipo/etiqueta, **búsqueda rápida** con `Ctrl+K`.
 - Todo se guarda en local (IndexedDB), sin servidor.
+- **Mapas con Gato MapMaker** (ver abajo).
+
+## Gato MapMaker
+
+VVG incluye [Gato MapMaker](https://github.com/Izukas017/gato-mapmaker) en `mapmaker/` (se abre en `mapmaker.html`).
+
+- Entradas de tipo **Mapa**: eliges un mapa de tu biblioteca de Gato MapMaker, VVG lo dibuja con su mismo motor (con luces) y puedes poner **chinchetas** que enlazan a otras entradas. Las entradas con chincheta muestran el mapa en "Mencionado en".
+- **Editar en Gato MapMaker** abre ese mapa en el editor, y el botón **← VVG** guarda y vuelve a la entrada.
+- Los dos comparten la biblioteca de mapas del navegador (IndexedDB `gato_mapmaker_library`). En GitHub Pages, `izukas017.github.io/VVG` y `izukas017.github.io/gato-mapmaker` son el mismo origen, así que los mapas hechos en la web de Gato MapMaker también aparecen en VVG, y al revés.
+- Exportar un mundo de VVG no incluye los mapas: se guardan y exportan desde Gato MapMaker (`.ddraft.json`).
 
 ## Desarrollo
 
