@@ -61,4 +61,4 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "VVG $TAG" \
-            --notes "Primera versión de VVG: wiki de mundos con entradas enlazadas, carpetas, búsqueda y mapas de Gato MapMaker con chinchetas. Todo se guarda en local. Instaladores para Windows (.exe/.msi), macOS (.dmg) y Linux (.AppImage/.deb). Los instaladores no están firmados: en Windows pulsa «Más información → Ejecutar de todas formas»; en macOS, clic derecho → Abrir."
+            --notes "VVG: wiki de mundos con entradas enlazadas, mapas de Gato MapMaker, línea temporal, relaciones, grafo, árbol genealógico, plantillas, estadísticas 5e, sesiones, secretos, tableros, dados y combate. Todo se guarda en local; novedades en el README. Instaladores para Windows (.exe/.msi), macOS (.dmg) y Linux (.AppImage/.deb). Los instaladores no están firmados: en Windows pulsa «Más información → Ejecutar de todas formas»; en macOS, clic derecho → Abrir."
