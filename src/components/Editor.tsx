@@ -1,0 +1,149 @@
+import { useEditor, EditorContent, ReactRenderer, type JSONContent } from '@tiptap/react'
+import StarterKit from '@tiptap/starter-kit'
+import Placeholder from '@tiptap/extension-placeholder'
+import Mention from '@tiptap/extension-mention'
+import type { SuggestionProps, SuggestionKeyDownProps } from '@tiptap/suggestion'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import {
+  Bold, Heading1, Heading2, Italic, List, ListOrdered, Quote, Strikethrough, Minus,
+} from 'lucide-react'
+import { db } from '../db'
+import type { Entry } from '../types'
+import { TypeIcon } from './TypeIcon'
+
+type Item = Pick<Entry, 'id' | 'title' | 'type'>
+
+const MentionList = forwardRef<{ onKeyDown: (p: SuggestionKeyDownProps) => boolean }, SuggestionProps<Item>>(
+  (props, ref) => {
+    const [sel, setSel] = useState(0)
+    useEffect(() => setSel(0), [props.items])
+    const pick = (i: number) => {
+      const it = props.items[i]
+      if (it) props.command({ id: it.id, label: it.title })
+    }
+    useImperativeHandle(ref, () => ({
+      onKeyDown: ({ event }) => {
+        if (event.key === 'ArrowUp') { setSel(s => (s + props.items.length - 1) % Math.max(props.items.length, 1)); return true }
+        if (event.key === 'ArrowDown') { setSel(s => (s + 1) % Math.max(props.items.length, 1)); return true }
+        if (event.key === 'Enter') { pick(sel); return true }
+        return false
+      },
+    }))
+    return (
+      <div className="w-64 rounded-lg border border-ink-700 bg-ink-850 p-1 shadow-xl">
+        {props.items.length === 0 && <div className="px-3 py-2 text-sm text-ink-500">Sin resultados</div>}
+        {props.items.map((it, i) => (
+          <button key={it.id} onMouseDown={e => { e.preventDefault(); pick(i) }}
+            className={`flex w-full items-center gap-2 rounded px-3 py-1.5 text-left text-sm ${i === sel ? 'bg-accent/25' : 'hover:bg-ink-800'}`}>
+            <TypeIcon type={it.type} size={14} /> {it.title}
+          </button>
+        ))}
+      </div>
+    )
+  },
+)
+
+function mentionExtension(worldId: string, selfId: string) {
+  return Mention.configure({
+    HTMLAttributes: { class: 'mention' },
+    renderText: ({ node }) => node.attrs.label ?? '',
+    renderHTML: ({ options, node }) => ['a', { ...options.HTMLAttributes, 'data-entry': node.attrs.id }, `${node.attrs.label ?? ''}`],
+    suggestion: {
+      char: '@',
+      items: async ({ query }) => {
+        const q = query.toLowerCase()
+        const all = await db.entries.where('worldId').equals(worldId).toArray()
+        return all.filter(e => e.id !== selfId && e.title.toLowerCase().includes(q)).slice(0, 8)
+          .map(e => ({ id: e.id, title: e.title, type: e.type }))
+      },
+      render: () => {
+        let comp: ReactRenderer<{ onKeyDown: (p: SuggestionKeyDownProps) => boolean }, SuggestionProps<Item>> | null = null
+        let el: HTMLDivElement | null = null
+        const place = (p: SuggestionProps<Item>) => {
+          const r = p.clientRect?.()
+          if (!r || !el) return
+          el.style.left = `${r.left}px`
+          el.style.top = `${r.bottom + 6}px`
+        }
+        return {
+          onStart: p => {
+            comp = new ReactRenderer(MentionList, { props: p, editor: p.editor })
+            el = document.createElement('div')
+            el.style.position = 'fixed'
+            el.style.zIndex = '50'
+            el.appendChild(comp.element)
+            document.body.appendChild(el)
+            place(p)
+          },
+          onUpdate: p => { comp?.updateProps(p); place(p) },
+          onKeyDown: p => {
+            if (p.event.key === 'Escape') { el?.remove(); return true }
+            return comp?.ref?.onKeyDown(p) ?? false
+          },
+          onExit: () => { el?.remove(); comp?.destroy() },
+        }
+      },
+    },
+  })
+}
+
+export function collectMentions(doc: JSONContent | null): string[] {
+  const out = new Set<string>()
+  const walk = (n: JSONContent) => {
+    if (n.type === 'mention' && n.attrs?.id) out.add(n.attrs.id)
+    n.content?.forEach(walk)
+  }
+  if (doc) walk(doc)
+  return [...out]
+}
+
+export function Editor({ worldId, entryId, content, onChange }: {
+  worldId: string
+  entryId: string
+  content: JSONContent | null
+  onChange: (c: JSONContent) => void
+}) {
+  const navigate = useNavigate()
+  const cb = useRef(onChange)
+  cb.current = onChange
+  const editor = useEditor({
+    extensions: [
+      StarterKit.configure({ link: { openOnClick: false } }),
+      Placeholder.configure({ placeholder: 'Empieza a escribir… usa @ para enlazar otras entradas' }),
+      mentionExtension(worldId, entryId),
+    ],
+    content: content ?? '',
+    editorProps: {
+      attributes: { class: 'prose prose-invert max-w-none prose-headings:font-serif prose-a:text-accent-soft' },
+      handleClickOn: (_v, _p, node) => {
+        if (node.type.name === 'mention') { navigate(`/w/${worldId}/e/${node.attrs.id}`); return true }
+        return false
+      },
+    },
+    onUpdate: ({ editor }) => cb.current(editor.getJSON()),
+  }, [entryId])
+
+  if (!editor) return null
+  const btn = (active: boolean, onClick: () => void, icon: React.ReactNode, title: string) => (
+    <button title={title} onMouseDown={e => { e.preventDefault(); onClick() }}
+      className={`rounded p-1.5 ${active ? 'bg-accent/25 text-accent-soft' : 'text-ink-300 hover:bg-ink-800'}`}>{icon}</button>
+  )
+  const c = () => editor.chain().focus()
+  return (
+    <div>
+      <div className="sticky top-0 z-10 mb-4 flex flex-wrap gap-0.5 rounded-lg border border-ink-800 bg-ink-900/95 p-1 backdrop-blur">
+        {btn(editor.isActive('heading', { level: 1 }), () => c().toggleHeading({ level: 1 }).run(), <Heading1 size={16} />, 'Título')}
+        {btn(editor.isActive('heading', { level: 2 }), () => c().toggleHeading({ level: 2 }).run(), <Heading2 size={16} />, 'Subtítulo')}
+        {btn(editor.isActive('bold'), () => c().toggleBold().run(), <Bold size={16} />, 'Negrita')}
+        {btn(editor.isActive('italic'), () => c().toggleItalic().run(), <Italic size={16} />, 'Cursiva')}
+        {btn(editor.isActive('strike'), () => c().toggleStrike().run(), <Strikethrough size={16} />, 'Tachado')}
+        {btn(editor.isActive('bulletList'), () => c().toggleBulletList().run(), <List size={16} />, 'Lista')}
+        {btn(editor.isActive('orderedList'), () => c().toggleOrderedList().run(), <ListOrdered size={16} />, 'Lista numerada')}
+        {btn(editor.isActive('blockquote'), () => c().toggleBlockquote().run(), <Quote size={16} />, 'Cita')}
+        {btn(false, () => c().setHorizontalRule().run(), <Minus size={16} />, 'Separador')}
+      </div>
+      <EditorContent editor={editor} />
+    </div>
+  )
+}

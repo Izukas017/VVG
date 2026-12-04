@@ -1,0 +1,38 @@
+import type { JSONContent } from '@tiptap/react'
+
+export type EntryType = 'character' | 'place' | 'thing' | 'group' | 'event' | 'lore'
+
+export interface World {
+  id: string
+  name: string
+  description: string
+  color: string
+  createdAt: number
+  updatedAt: number
+}
+
+export interface Folder {
+  id: string
+  worldId: string
+  parentId: string | null
+  name: string
+  order: number
+}
+
+export interface InfoField { key: string; value: string }
+
+export interface Entry {
+  id: string
+  worldId: string
+  folderId: string | null
+  title: string
+  type: EntryType
+  summary: string
+  image: string | null
+  infobox: InfoField[]
+  tags: string[]
+  content: JSONContent | null
+  links: string[] // ids de entradas mencionadas (para backlinks)
+  createdAt: number
+  updatedAt: number
+}
