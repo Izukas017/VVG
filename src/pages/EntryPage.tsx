@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { BookmarkPlus, EyeOff, GitFork, ImagePlus, Network, Plus, Swords, Trash2, X } from 'lucide-react'
+import { BookmarkPlus, History, Star, EyeOff, GitFork, ImagePlus, Network, Plus, Swords, Trash2, X } from 'lucide-react'
 import { nanoid } from 'nanoid'
 import type { JSONContent } from '@tiptap/react'
 import { db, deleteEntry, TYPE_META, TYPES, updateEntry } from '../db'
@@ -16,6 +16,7 @@ import { calendarOf } from '../calendar'
 import { DateInput } from '../components/DateInput'
 import { RelationsPanel } from '../components/RelationsPanel'
 import { StatBlockCard } from '../components/StatBlockCard'
+import { HistoryPanel } from '../components/HistoryPanel'
 import { RELATION_KINDS, type RelationKind } from '../relations'
 
 export function EntryPage() {
@@ -55,6 +56,8 @@ function EntryView({ entry }: { entry: Entry }) {
   // Estado local para los textos: evita saltos de cursor al escribir rápido
   const [title, setTitle] = useState(entry.title)
   const [summary, setSummary] = useState(entry.summary)
+  const [history, setHistory] = useState(false)
+  const [rev, setRev] = useState(0) // fuerza a recrear el editor tras restaurar una versión
   const meta = TYPE_META[entry.type]
 
   const patch = (p: Partial<Entry>) => updateEntry(entry.id, p)
@@ -111,13 +114,16 @@ function EntryView({ entry }: { entry: Entry }) {
             placeholder="Una línea que lo resuma: quién es o qué es, de un vistazo"
             onChange={e => { const v = e.target.value.replace(/\n/g, ' '); setSummary(v); patch({ summary: v }) }}
             className="autosize min-w-0 flex-1 basis-[28rem] bg-transparent font-display text-[1.3rem] italic text-parch-2 outline-none" />
+          <button onClick={() => patch({ pinned: !entry.pinned })} aria-pressed={!!entry.pinned} title={entry.pinned ? 'Quitar de favoritos' : 'Fijar en la barra lateral'}
+            aria-label="Favorita" className="btn px-2 py-1"><Star size={15} aria-hidden className={entry.pinned ? 'fill-gold text-gold' : ''} /></button>
           <button onClick={() => patch({ secret: !entry.secret })} aria-pressed={!!entry.secret}
             title="Una entrada secreta no sale en la versión para jugadores"
             className="btn px-2.5 py-1 text-[14px]"><EyeOff size={14} aria-hidden /> Secreta</button>
+          <button onClick={() => setHistory(true)} title="Versiones anteriores" className="btn btn-ghost px-2.5 py-1 text-[14px]"><History size={14} aria-hidden /> Historial</button>
           <button onClick={saveTemplate} title="Guardar sus campos y su estructura como plantilla" className="btn btn-ghost px-2.5 py-1 text-[14px]"><BookmarkPlus size={14} aria-hidden /> Plantilla</button>
           <span className="text-[13px] text-dim" aria-live="polite">{saving ? 'Guardando…' : `Guardado ${timeAgo(entry.updatedAt)}`}</span>
           <button onClick={async () => {
-            if (confirm(`¿Borrar "${entry.title}"? Los enlaces que apuntan aquí quedarán rotos.`)) { await deleteEntry(entry.id); navigate(`/w/${entry.worldId}`) }
+            if (confirm(`¿Mover "${entry.title}" a la papelera? Puedes restaurarla desde allí.`)) { await deleteEntry(entry.id); navigate(`/w/${entry.worldId}`) }
           }} className="btn btn-danger px-2.5 py-1 text-[14px]"><Trash2 size={14} aria-hidden /> Borrar</button>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
@@ -137,7 +143,7 @@ function EntryView({ entry }: { entry: Entry }) {
           <article className="min-w-0 flex-1">
             {entry.type === 'map' && <MapPanel entry={entry} mentions={collectMentions(entry.content)} />}
             {entry.statblock && <StatBlockCard sb={entry.statblock} name={title} onChange={statblock => patch({ statblock })} onRemove={() => patch({ statblock: null })} />}
-            <Editor worldId={entry.worldId} entryId={entry.id} content={entry.content} onChange={onContent} />
+            <Editor key={rev} worldId={entry.worldId} entryId={entry.id} content={entry.content} onChange={onContent} />
           </article>
 
           <aside className="w-full shrink-0 space-y-8 xl:w-[310px]">
@@ -231,6 +237,11 @@ function EntryView({ entry }: { entry: Entry }) {
           </aside>
         </div>
       </div>
+      {history && <HistoryPanel entryId={entry.id} onClose={() => setHistory(false)} onRestore={async v => {
+        window.clearTimeout(timer.current)
+        await updateEntry(entry.id, { title: v.title, summary: v.summary, content: v.content, infobox: v.infobox, links: mergeLinks(collectMentions(v.content), entry.pins) })
+        setTitle(v.title); setSummary(v.summary); setRev(r => r + 1); setHistory(false)
+      }} />}
     </div>
   )
 }

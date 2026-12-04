@@ -1,11 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Cloud, Download, FileDown, Link2, Link2Off, RefreshCw } from 'lucide-react'
+import { Cloud, Download, FileArchive, FileDown, Link2, Link2Off, RefreshCw } from 'lucide-react'
 import { db, exportWorld } from '../db'
 import { DEFAULT_CALENDAR, calendarOf, formatDate } from '../calendar'
 import { linkWorldToFile, resumeSync, syncState, syncSupported, unlink, pushIfLinked } from '../sync'
 import { buildPlayerHTML } from '../playerExport'
+import { buildMarkdownZip } from '../markdownExport'
 import { downloadJSON, timeAgo } from '../util'
 import type { World } from '../types'
 
@@ -102,6 +103,11 @@ function SettingsView({ world }: { world: World }) {
             URL.revokeObjectURL(url)
           }, 'Versión para jugadores descargada.')}><FileDown size={15} aria-hidden /> Exportar para jugadores</button>
           <button className="btn" onClick={() => run(async () => downloadJSON(`${world.name}.vvg.json`, await exportWorld(world.id)), 'Copia descargada.')}><Download size={15} aria-hidden /> Exportar copia completa (JSON)</button>
+          <button className="btn" title="Un .zip con un archivo Markdown por entrada; se abre tal cual en Obsidian" onClick={() => run(async () => {
+            const url = URL.createObjectURL(await buildMarkdownZip(world.id))
+            Object.assign(document.createElement('a'), { href: url, download: `${world.name} (markdown).zip` }).click()
+            URL.revokeObjectURL(url)
+          }, 'Markdown descargado.')}><FileArchive size={15} aria-hidden /> Exportar a Markdown (.zip)</button>
         </div>
       </section>
       {msg && <p role="status" className="mt-6 rounded-md border border-gold-deep/60 bg-gold/10 px-4 py-2 text-[15px] text-gold-2">{msg}</p>}

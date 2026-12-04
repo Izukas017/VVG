@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
-  ArrowLeft, CalendarRange, Dices, GitFork, Network, Settings, ChevronDown, Map as MapIcon, ChevronRight, Compass, FolderPlus, Home, Menu, MoreHorizontal, Pencil, Plus, Search, Trash2, X,
+  ArrowLeft, CalendarRange, Dices, GitFork, LayoutDashboard, Network, Settings, Star, Swords, ChevronDown, Map as MapIcon, ChevronRight, Compass, FolderPlus, Home, Menu, MoreHorizontal, Pencil, Plus, Search, Trash2, X,
 } from 'lucide-react'
 import { createFolder, db, deleteFolder, touchedThisSession } from '../db'
 import type { Entry, Folder } from '../types'
@@ -23,6 +23,10 @@ export function WorldLayout() {
   const entries = entriesQ ?? []
   const [search, setSearch] = useState(false)
   const [drawer, setDrawer] = useState(false)
+  const [toolsOpen, setToolsOpen] = useState(() => localStorage.getItem('vvg-tools-open') !== '0')
+  useEffect(() => { localStorage.setItem('vvg-tools-open', toolsOpen ? '1' : '0') }, [toolsOpen])
+  const trashCount = useLiveQuery(() => db.trash.where('worldId').equals(worldId).count(), [worldId]) ?? 0
+  const boardsQ = useLiveQuery(() => db.boards.where('worldId').equals(worldId).toArray(), [worldId])
   const [creating, setCreating] = useState<{ folderId: string | null } | null>(null)
   const navigate = useNavigate()
 
@@ -37,8 +41,9 @@ export function WorldLayout() {
 
   // Sincronización: guarda en el archivo vinculado 1,5 s después del último cambio.
   // La firma no incluye world.updatedAt, que el propio guardado actualiza.
-  const signature = world && foldersQ && entriesQ ? JSON.stringify([world.name, world.description, world.cover?.length, world.calendar, world.templates?.length,
-    folders.map(f => [f.id, f.name, f.parentId]), entries.length, Math.max(0, ...entries.map(e => e.updatedAt))]) : ''
+  const signature = world && foldersQ && entriesQ && boardsQ ? JSON.stringify([world.name, world.description, world.cover?.length, world.calendar, world.templates?.length,
+    folders.map(f => [f.id, f.name, f.parentId]), entries.length, Math.max(0, ...entries.map(e => e.updatedAt)),
+    boardsQ?.length, Math.max(0, ...(boardsQ ?? []).map(b => b.updatedAt))]) : ''
   const [remote, setRemote] = useState<WorldFile | null>(null)
   const firstSig = useRef<string | null>(null)
   useEffect(() => { firstSig.current = null; setRemote(null) }, [worldId])
@@ -50,6 +55,7 @@ export function WorldLayout() {
     return () => window.clearTimeout(t)
   }, [signature, worldId, remote])
 
+  const pinned = entries.filter(e => e.pinned).sort((a, b) => a.title.localeCompare(b.title))
   if (world === undefined) return null
   if (world === null) return (
     <div className="grid h-full place-items-center p-6">
@@ -71,7 +77,7 @@ export function WorldLayout() {
   }
 
   const navItem = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-3 rounded-md px-3 py-2 text-[15px] transition-colors ${isActive ? 'bg-night-3 text-gold-2' : 'text-mute hover:bg-night-3 hover:text-parch'}`
+    `flex items-center gap-3 rounded-md px-3 py-1.5 text-[15px] transition-colors ${isActive ? 'bg-night-3 text-gold-2' : 'text-mute hover:bg-night-3 hover:text-parch'}`
 
   const sidebar = (
     <aside className="flex h-full w-72 shrink-0 flex-col border-r border-bronze bg-night-2">
@@ -92,29 +98,49 @@ export function WorldLayout() {
         </div>
         <button onClick={() => newEntry()} className="btn btn-gold mt-4 w-full"><Plus size={16} aria-hidden /> Nueva entrada</button>
       </div>
-      <nav className="space-y-0.5 px-2" aria-label="Mundo">
-        <button onClick={() => setSearch(true)} className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-[15px] text-mute hover:bg-night-3 hover:text-parch">
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
+      <nav className="space-y-0.5" aria-label="Mundo">
+        <button onClick={() => setSearch(true)} className="flex w-full items-center gap-3 rounded-md px-3 py-1.5 text-[15px] text-mute hover:bg-night-3 hover:text-parch">
           <Search size={17} aria-hidden /> Buscar
           <kbd className="ml-auto rounded border border-bronze-2 px-1.5 text-[11px] text-dim">Ctrl K</kbd>
         </button>
         <NavLink end to={`/w/${worldId}`} className={navItem}><Home size={17} aria-hidden /> Portada</NavLink>
         <NavLink to={`/w/${worldId}/explore`} className={navItem}><Compass size={17} aria-hidden /> Explorar</NavLink>
-        <NavLink to={`/w/${worldId}/timeline`} className={navItem}><CalendarRange size={17} aria-hidden /> Línea temporal</NavLink>
-        <NavLink to={`/w/${worldId}/graph`} className={navItem}><Network size={17} aria-hidden /> Grafo</NavLink>
-        <NavLink to={`/w/${worldId}/family`} className={navItem}><GitFork size={17} aria-hidden /> Árbol genealógico</NavLink>
-        <NavLink to={`/w/${worldId}/sessions`} className={navItem}><Dices size={17} aria-hidden /> Sesiones</NavLink>
-        <a href={mapmakerUrl({ returnHash: location.pathname })} className={navItem({ isActive: false })}><MapIcon size={17} aria-hidden /> Gato MapMaker</a>
-        <NavLink to={`/w/${worldId}/settings`} className={navItem}><Settings size={17} aria-hidden /> Ajustes y compartir</NavLink>
       </nav>
-      <div className="mx-4 mt-4 gilt-rule opacity-60" />
-      <div className="flex items-center justify-between px-4 pb-1 pt-3">
+      <button onClick={() => setToolsOpen(o => !o)} aria-expanded={toolsOpen} className="mt-3 flex w-full items-center gap-1 px-3 pb-1 text-[13px] font-medium text-dim hover:text-parch">
+        {toolsOpen ? <ChevronDown size={13} aria-hidden /> : <ChevronRight size={13} aria-hidden />} Vistas y herramientas
+      </button>
+      {toolsOpen && (
+        <nav className="space-y-0.5" aria-label="Vistas y herramientas">
+          <NavLink to={`/w/${worldId}/timeline`} className={navItem}><CalendarRange size={17} aria-hidden /> Línea temporal</NavLink>
+          <NavLink to={`/w/${worldId}/graph`} className={navItem}><Network size={17} aria-hidden /> Grafo</NavLink>
+          <NavLink to={`/w/${worldId}/family`} className={navItem}><GitFork size={17} aria-hidden /> Árbol genealógico</NavLink>
+          <NavLink to={`/w/${worldId}/boards`} className={({ isActive }) => navItem({ isActive: isActive || location.pathname.includes('/board/') })}><LayoutDashboard size={17} aria-hidden /> Tableros</NavLink>
+          <NavLink to={`/w/${worldId}/sessions`} className={navItem}><Dices size={17} aria-hidden /> Sesiones</NavLink>
+          <NavLink to={`/w/${worldId}/tools`} className={navItem}><Swords size={17} aria-hidden /> Mesa: dados y combate</NavLink>
+          <a href={mapmakerUrl({ returnHash: location.pathname })} className={navItem({ isActive: false })}><MapIcon size={17} aria-hidden /> Gato MapMaker</a>
+        </nav>
+      )}
+      {pinned.length > 0 && (
+        <>
+          <h2 className="mt-3 flex items-center gap-1.5 px-3 pb-1 text-[13px] font-medium text-dim"><Star size={12} aria-hidden /> Favoritas</h2>
+          {pinned.map(e => (
+            <NavLink key={e.id} to={`/w/${worldId}/e/${e.id}`}
+              className={({ isActive }) => `flex items-center gap-2.5 rounded-md px-3 py-1.5 text-[15px] transition-colors ${isActive ? 'bg-night-3 text-gold-2' : 'text-parch-2 hover:bg-night-3 hover:text-parch'}`}>
+              <TypeIcon type={e.type} size={15} className="opacity-70" /><span className="truncate">{e.title || 'Sin título'}</span>
+            </NavLink>
+          ))}
+        </>
+      )}
+      <div className="mx-2 mt-3 gilt-rule opacity-60" />
+      <div className="flex items-center justify-between px-2 pb-1 pt-3">
         <h2 className="text-[13px] font-medium text-dim">Documentos</h2>
         <div className="flex">
           <button title="Nueva carpeta" aria-label="Nueva carpeta" onClick={() => newFolder()} className="rounded p-1 text-dim hover:bg-night-3 hover:text-parch"><FolderPlus size={16} /></button>
           <button title="Nueva entrada" aria-label="Nueva entrada suelta" onClick={() => newEntry()} className="rounded p-1 text-dim hover:bg-night-3 hover:text-parch"><Plus size={16} /></button>
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto px-2 pb-6"
+      <div className="min-h-24"
         onDragOver={e => e.preventDefault()}
         onDrop={e => { const d = readDrag(e); if (d) move(d.id, d.kind, null) }}>
         <Tree worldId={worldId} parentId={null} folders={folders} entries={entries} depth={0}
@@ -123,6 +149,13 @@ export function WorldLayout() {
           <p className="px-3 py-3 text-[15px] italic text-dim">Aún no hay nada. Crea una entrada o una carpeta.</p>
         )}
       </div>
+      </div>
+      <nav aria-label="Mundo: ajustes" className="flex gap-1 border-t border-bronze p-2">
+        <NavLink to={`/w/${worldId}/settings`} className={({ isActive }) => `${navItem({ isActive })} flex-1`}><Settings size={16} aria-hidden /> Ajustes y compartir</NavLink>
+        <NavLink to={`/w/${worldId}/trash`} title="Papelera" aria-label={`Papelera${trashCount ? `, ${trashCount}` : ''}`} className={navItem}>
+          <Trash2 size={16} aria-hidden />{trashCount > 0 && <span className="text-[12px] tabular-nums">{trashCount}</span>}
+        </NavLink>
+      </nav>
     </aside>
   )
 

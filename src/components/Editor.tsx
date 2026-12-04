@@ -1,14 +1,15 @@
 import { useEditor, EditorContent, ReactRenderer, type JSONContent } from '@tiptap/react'
-import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
 import Mention from '@tiptap/extension-mention'
 import type { SuggestionProps, SuggestionKeyDownProps } from '@tiptap/suggestion'
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Bold, EyeOff, Heading1, Heading2, Italic, List, ListOrdered, Quote, Strikethrough, Minus,
+  AlignCenter, AlignLeft, Bold, EyeOff, Heading1, Heading2, Highlighter, ImagePlus, Italic, Link2, List, ListOrdered, Quote,
+  Strikethrough, Minus, Table as TableIcon, Underline as UnderlineIcon,
 } from 'lucide-react'
-import { Secret } from './secret'
+import { baseExtensions } from './extensions'
+import { fileToDataURL } from '../util'
 import { db } from '../db'
 import type { Entry } from '../types'
 import { TypeIcon } from './TypeIcon'
@@ -110,10 +111,9 @@ export function Editor({ worldId, entryId, content, onChange }: {
   cb.current = onChange
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({ link: { openOnClick: false } }),
+      ...baseExtensions,
       Placeholder.configure({ placeholder: 'Escribe aquí. Usa @ para enlazar otra entrada del mundo.' }),
       mentionExtension(worldId, entryId),
-      Secret,
     ],
     content: content ?? '',
     editorProps: {
@@ -126,6 +126,7 @@ export function Editor({ worldId, entryId, content, onChange }: {
     onUpdate: ({ editor }) => cb.current(editor.getJSON()),
   }, [entryId])
 
+  const imgRef = useRef<HTMLInputElement>(null)
   if (!editor) return null
   const btn = (active: boolean, onClick: () => void, icon: React.ReactNode, title: string) => (
     <button title={title} aria-label={title} aria-pressed={active} onMouseDown={e => { e.preventDefault(); onClick() }}
@@ -146,6 +147,30 @@ export function Editor({ worldId, entryId, content, onChange }: {
         {btn(false, () => c().setHorizontalRule().run(), <Minus size={16} />, 'Separador')}
         <span className="mx-1 w-px self-stretch bg-bronze" aria-hidden />
         {btn(editor.isActive('secret'), () => c().toggleSecret().run(), <EyeOff size={16} />, 'Secreto del máster (no sale en la versión para jugadores)')}
+        <span className="mx-1 w-px self-stretch bg-bronze" aria-hidden />
+        {btn(editor.isActive('underline'), () => c().toggleUnderline().run(), <UnderlineIcon size={16} />, 'Subrayado')}
+        {btn(editor.isActive('highlight'), () => c().toggleHighlight().run(), <Highlighter size={16} />, 'Resaltar')}
+        {btn(editor.isActive('link'), () => {
+          if (editor.isActive('link')) { c().unsetLink().run(); return }
+          const url = prompt('Dirección del enlace (https://…)')
+          if (url?.trim()) c().extendMarkRange('link').setLink({ href: /^[a-z]+:/i.test(url) ? url.trim() : `https://${url.trim()}` }).run()
+        }, <Link2 size={16} />, 'Enlace web')}
+        {btn(editor.isActive({ textAlign: 'center' }), () => c().setTextAlign(editor.isActive({ textAlign: 'center' }) ? 'left' : 'center').run(),
+          editor.isActive({ textAlign: 'center' }) ? <AlignLeft size={16} /> : <AlignCenter size={16} />, 'Centrar')}
+        {btn(false, () => imgRef.current?.click(), <ImagePlus size={16} />, 'Insertar imagen')}
+        {btn(editor.isActive('table'), () => c().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(), <TableIcon size={16} />, 'Insertar tabla')}
+        {editor.isActive('table') && (
+          <span className="flex flex-wrap items-center gap-0.5 border-l border-bronze pl-1 text-[13px]">
+            {([['+ fila', () => c().addRowAfter().run()], ['+ columna', () => c().addColumnAfter().run()],
+              ['− fila', () => c().deleteRow().run()], ['− columna', () => c().deleteColumn().run()], ['Quitar tabla', () => c().deleteTable().run()]] as const)
+              .map(([l, f]) => <button key={l} onMouseDown={e => { e.preventDefault(); f() }} className="rounded px-1.5 py-1 text-mute hover:bg-night-3 hover:text-parch">{l}</button>)}
+          </span>
+        )}
+        <input ref={imgRef} type="file" accept="image/*" hidden onChange={async e => {
+          const f = e.target.files?.[0]
+          if (f) c().setImage({ src: await fileToDataURL(f, 1600), alt: f.name.replace(/\.[^.]+$/, '') }).run()
+          e.target.value = ''
+        }} />
       </div>
       <EditorContent editor={editor} />
     </div>

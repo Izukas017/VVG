@@ -1,9 +1,8 @@
 import { generateHTML } from '@tiptap/core'
-import StarterKit from '@tiptap/starter-kit'
 import Mention from '@tiptap/extension-mention'
 import type { JSONContent } from '@tiptap/react'
 import { db, TYPE_META } from './db'
-import { Secret } from './components/secret'
+import { baseExtensions } from './components/extensions'
 import { calendarOf, compareDates, formatRange } from './calendar'
 import { relationsOf } from './relations'
 import type { Entry } from './types'
@@ -19,8 +18,7 @@ function strip(node: JSONContent, visible: Set<string>): JSONContent | null {
 }
 
 const extensions = [
-  StarterKit,
-  Secret,
+  ...baseExtensions,
   Mention.configure({
     renderHTML: ({ node }) => ['a', { href: `#e-${node.attrs.id}`, class: 'mention' }, `${node.attrs.label ?? ''}`],
   }),
@@ -84,6 +82,8 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}dt{color:va
 .mention{text-decoration-color:rgb(214 177 106/.45);text-underline-offset:4px}
 blockquote{border:1px solid var(--line);background:var(--panel);margin:0 0 1em;padding:12px 20px;border-radius:6px;font-style:italic}
 .tl{list-style:none;padding:0 0 0 20px;border-left:1px solid #8a6d35}.tl li{padding:4px 0}.tl small{color:var(--gold)}
+img{max-width:100%;border-radius:6px}mark{background:rgb(214 177 106/.3);color:inherit}
+table{border-collapse:collapse;margin:0 0 1em;width:100%}td,th{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--panel);color:var(--text)}
 section>h2{font-size:1.6rem;margin:32px 0 8px}footer{color:var(--dim);font-size:13px;padding:32px 0}
 </style></head><body>
 <header><div class="wrap"><h1>${esc(world.name)}</h1>${world.description ? `<p>${esc(world.description)}</p>` : ''}</div></header>

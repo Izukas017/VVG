@@ -68,8 +68,14 @@ export interface Entry {
   date?: WorldDate | null // posición en la línea temporal
   endDate?: WorldDate | null
   relations?: Relation[]
+  pinned?: boolean // fijada en la barra lateral
   secret?: boolean // solo para el máster: no sale al exportar para jugadores
   statblock?: StatBlock | null
   createdAt: number
   updatedAt: number
 }
+
+/** Tablero libre: tarjetas de entradas y notas, unidas con flechas. */
+export interface BoardItem { id: string; x: number; y: number; w: number; kind: 'entry' | 'note'; entryId?: string; text?: string }
+export interface BoardLink { id: string; from: string; to: string; label?: string }
+export interface Board { id: string; worldId: string; name: string; items: BoardItem[]; links: BoardLink[]; updatedAt: number }

@@ -9,6 +9,9 @@ import { Graph } from './pages/Graph'
 import { FamilyTree } from './pages/FamilyTree'
 import { Sessions } from './pages/Sessions'
 import { WorldSettings } from './pages/WorldSettings'
+import { Trash } from './pages/Trash'
+import { Boards, BoardPage } from './pages/Boards'
+import { Tools } from './pages/Tools'
 
 // HashRouter: funciona igual en la web estática y dentro de Tauri
 export default function App() {
@@ -25,6 +28,10 @@ export default function App() {
           <Route path="family/:entryId?" element={<FamilyTree />} />
           <Route path="sessions" element={<Sessions />} />
           <Route path="settings" element={<WorldSettings />} />
+          <Route path="trash" element={<Trash />} />
+          <Route path="boards" element={<Boards />} />
+          <Route path="tools" element={<Tools />} />
+          <Route path="board/:boardId" element={<BoardPage />} />
         </Route>
       </Routes>
     </HashRouter>

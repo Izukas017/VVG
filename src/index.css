@@ -121,3 +121,15 @@ body {
   text-decoration-thickness: 1px; text-underline-offset: 4px;
 }
 .mention:hover { @apply text-gold; text-decoration-color: var(--color-gold); }
+
+/* Editor: imágenes, tablas, resaltado */
+.prose-epic img.entry-img { max-width: 100%; height: auto; border-radius: 6px; margin: 0.5em 0 1em; border: 1px solid var(--color-bronze); }
+.prose-epic img.ProseMirror-selectednode { outline: 2px solid var(--color-gold); }
+.prose-epic mark { background: color-mix(in srgb, var(--color-gold) 28%, transparent); color: var(--color-parch); border-radius: 2px; padding: 0 0.1em; }
+.prose-epic u { text-underline-offset: 3px; }
+.prose-epic .tableWrapper { overflow-x: auto; margin: 0 0 1em; }
+.prose-epic table { border-collapse: collapse; width: 100%; font-size: 1rem; }
+.prose-epic td, .prose-epic th { border: 1px solid var(--color-bronze-2); padding: 0.4em 0.7em; vertical-align: top; min-width: 4em; position: relative; }
+.prose-epic th { background: var(--color-night-2); color: var(--color-parch); font-weight: 700; text-align: left; }
+.prose-epic td p, .prose-epic th p { margin: 0; }
+.prose-epic .selectedCell::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--color-gold) 14%, transparent); pointer-events: none; }

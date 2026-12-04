@@ -27,6 +27,12 @@ Herramienta de worldbuilding: mundos, wiki y entradas enlazadas. Web + app de es
 - **Diario de sesiones**: tipo «Sesión» con numeración y quién apareció.
 - **Secretos del máster**: entradas secretas y bloques «Solo para el máster» dentro del texto.
 - **Exportar para jugadores**: un único HTML de solo lectura sin secretos.
+- **Editor más completo**: imágenes dentro del texto, tablas, enlaces web, subrayado, resaltado y centrado.
+- **Papelera** (restaurar entradas borradas, con sus relaciones) e **historial de versiones** de cada entrada.
+- **Tableros**: pizarras libres con tarjetas de entradas, notas y flechas.
+- **Mesa**: tirador de dados (`2d6+3`, `4d6kh3`, ventaja/desventaja), control de combate con iniciativa, PG y CA (trae los datos de las criaturas con estadísticas) y generador de nombres.
+- **Favoritas** fijadas en la barra lateral.
+- **Exportar a Markdown** (.zip con un archivo por entrada y `[[enlaces]]`, listo para Obsidian).
 - **Sincronizar entre equipos**: vincula un mundo a un archivo en Dropbox/Drive/OneDrive y se guarda solo (Chrome, Edge y app de Windows). Importar un mundo que ya existe ofrece actualizarlo en vez de duplicarlo.
 
 ## Gato MapMaker
