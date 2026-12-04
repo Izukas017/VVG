@@ -79,7 +79,7 @@ export function Explore() {
           <table className="w-full table-fixed border-collapse text-left">
             <thead className="border-b border-bronze bg-night-2">
               <tr>
-                {head('title', 'Título', 'w-[34%] pl-4')}
+                {head('title', 'Título', 'pl-4 sm:w-[34%]')}
                 {head('type', 'Tipo', 'hidden w-32 sm:table-cell')}
                 <th scope="col" className="hidden py-2.5 pr-4 text-[14px] font-medium text-dim md:table-cell">Resumen</th>
                 {head('updatedAt', 'Editado', 'w-32')}

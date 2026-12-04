@@ -28,7 +28,7 @@ export function Worlds() {
 
   return (
     <div className="page-in min-h-full overflow-y-auto">
-      <header className="relative isolate overflow-hidden border-b border-bronze">
+      <header className="safe-top relative isolate overflow-hidden border-b border-bronze">
         <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(90%_120%_at_80%_-10%,#3a2c18_0%,#1a150f_45%,#0f0d0b_100%)]" />
         <div className="mx-auto max-w-[1100px] px-6 pb-10 pt-12 sm:px-10 sm:pt-16">
           <div className="flex items-center gap-3">

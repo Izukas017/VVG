@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useRef, useState } from 'react'
+import { createPinch } from '../gestures'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Network, X } from 'lucide-react'
 import { db, TYPE_META, TYPES } from '../db'
@@ -53,6 +54,7 @@ export function Graph() {
   const [hover, setHover] = useState<string | null>(null)
   const [view, setView] = useState({ x: 0, y: 0, k: 1 })
   const drag = useRef<{ x: number; y: number; vx: number; vy: number; u: number } | null>(null)
+  const pinch = useRef(createPinch(f => setView(v => ({ ...v, k: Math.min(4, Math.max(0.3, v.k * f)) })))).current
 
   const { nodes, edges, pos } = useMemo(() => {
     const all = entries ?? []
@@ -88,7 +90,8 @@ export function Graph() {
   // Caja mínima: con pocas entradas no queremos que el texto se dibuje enorme
   const bx0 = Math.min(0, ...xs.map(p => p.x)) - 80, bx1 = Math.max(0, ...xs.map(p => p.x)) + 80
   const by0 = Math.min(0, ...xs.map(p => p.y)) - 60, by1 = Math.max(0, ...xs.map(p => p.y)) + 60
-  const padX = Math.max(0, 720 - (bx1 - bx0)) / 2, padY = Math.max(0, 460 - (by1 - by0)) / 2
+  const narrow = typeof window !== 'undefined' && window.innerWidth < 640
+  const padX = Math.max(0, (narrow ? 380 : 720) - (bx1 - bx0)) / 2, padY = Math.max(0, (narrow ? 520 : 460) - (by1 - by0)) / 2
   const minX = bx0 - padX, maxX = bx1 + padX, minY = by0 - padY, maxY = by1 + padY
   const focusEntry = focus ? entries.find(e => e.id === focus) : null
 
@@ -123,13 +126,14 @@ export function Graph() {
           viewBox={`${minX} ${minY} ${maxX - minX} ${maxY - minY}`}
           onWheel={e => { const k = Math.min(4, Math.max(0.3, view.k * (e.deltaY < 0 ? 1.12 : 1 / 1.12))); setView(v => ({ ...v, k })) }}
           onPointerDown={e => {
+            pinch.down(e)
             // Unidades del viewBox por píxel de pantalla, para que el arrastre siga al ratón
             const r = e.currentTarget.getBoundingClientRect()
             const u = Math.max((maxX - minX) / r.width, (maxY - minY) / r.height)
             drag.current = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, u }
           }}
-          onPointerMove={e => { const d = drag.current; if (d) setView(v => ({ ...v, x: d.vx + (e.clientX - d.x) * d.u / v.k, y: d.vy + (e.clientY - d.y) * d.u / v.k })) }}
-          onPointerUp={() => { drag.current = null }} onPointerLeave={() => { drag.current = null }}>
+          onPointerMove={e => { if (pinch.move(e)) { drag.current = null; return } const d = drag.current; if (d) setView(v => ({ ...v, x: d.vx + (e.clientX - d.x) * d.u / v.k, y: d.vy + (e.clientY - d.y) * d.u / v.k })) }}
+          onPointerUp={e => { pinch.up(e); drag.current = null }} onPointerCancel={e => { pinch.up(e); drag.current = null }} onPointerLeave={e => { pinch.up(e); drag.current = null }}>
           <g transform={`scale(${view.k}) translate(${view.x} ${view.y})`}>
             {edges.map((e, i) => {
               const a = pos.get(e.a)!, b = pos.get(e.b)!

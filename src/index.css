@@ -27,6 +27,7 @@
 }
 
 html, body, #root { height: 100%; }
+#root { height: 100dvh; }
 body {
   @apply bg-night font-sans text-[16px] text-parch antialiased;
   caret-color: var(--color-gold);
@@ -133,3 +134,11 @@ body {
 .prose-epic th { background: var(--color-night-2); color: var(--color-parch); font-weight: 700; text-align: left; }
 .prose-epic td p, .prose-epic th p { margin: 0; }
 .prose-epic .selectedCell::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--color-gold) 14%, transparent); pointer-events: none; }
+
+/* Móvil: respeta el notch y la barra de gestos */
+@utility safe-top { padding-top: max(env(safe-area-inset-top), 0px); }
+@utility safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+@media (pointer: coarse) {
+  /* Objetivos táctiles algo mayores en la barra lateral */
+  aside nav a, aside nav button { min-height: 40px; }
+}

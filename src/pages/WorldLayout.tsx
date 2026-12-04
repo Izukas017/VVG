@@ -163,17 +163,16 @@ export function WorldLayout() {
     <div className="flex h-full">
       <div className="hidden lg:flex">{sidebar}</div>
       {drawer && (
-        <div className="fixed inset-0 z-30 flex lg:hidden">
+        <div className="safe-top fixed inset-0 z-30 flex bg-night-2 lg:hidden [&>aside]:max-w-[85vw]">
           {sidebar}
-          <button aria-label="Cerrar menú" className="flex-1 bg-black/60" onClick={() => setDrawer(false)} />
+          <button aria-label="Cerrar menú" className="flex flex-1 items-start justify-center bg-black/60 pt-4 text-parch" onClick={() => setDrawer(false)}><X size={22} aria-hidden /></button>
         </div>
       )}
       <main className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-center gap-1 border-b border-bronze bg-night-2 px-2 py-1.5 lg:hidden">
-          <button aria-label="Abrir menú" onClick={() => setDrawer(true)} className="rounded p-2 text-parch">{drawer ? <X size={20} /> : <Menu size={20} />}</button>
+        <div className="safe-top flex items-center gap-1 border-b border-bronze bg-night-2 px-2 py-1.5 lg:hidden">
+          <Link to="/" aria-label="Tus mundos" className="rounded p-2 text-dim"><ArrowLeft size={19} /></Link>
           <span className="display min-w-0 flex-1 truncate text-[18px]">{world.name}</span>
           <button aria-label="Buscar" onClick={() => setSearch(true)} className="rounded p-2 text-parch"><Search size={19} /></button>
-          <button onClick={() => newEntry()} className="btn btn-gold px-2.5 py-1"><Plus size={16} aria-hidden /><span className="sr-only sm:not-sr-only">Nueva</span></button>
         </div>
         {remote && (
           <div role="alert" className="flex flex-wrap items-center gap-3 border-b border-gold-deep/60 bg-gold/10 px-4 py-2 text-[15px] text-gold-2">
@@ -185,6 +184,19 @@ export function WorldLayout() {
         <div key={location.pathname} className="page-in min-h-0 flex-1 overflow-y-auto">
           <Outlet />
         </div>
+        <nav aria-label="Navegación principal" className="safe-bottom grid grid-cols-5 border-t border-bronze bg-night-2 lg:hidden">
+          {[
+            { to: `/w/${worldId}`, end: true, icon: <Home size={20} />, label: 'Portada' },
+            { to: `/w/${worldId}/explore`, icon: <Compass size={20} />, label: 'Explorar' },
+          ].map(i => (
+            <NavLink key={i.to} to={i.to} end={i.end} className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2 text-[11px] ${isActive ? 'text-gold-2' : 'text-dim'}`}>{i.icon}{i.label}</NavLink>
+          ))}
+          <button onClick={() => newEntry()} aria-label="Nueva entrada" className="flex flex-col items-center justify-center py-1.5">
+            <span className="grid h-10 w-10 place-items-center rounded-full bg-gold text-night shadow-[0_4px_16px_-4px_rgb(214_177_106/0.6)]"><Plus size={22} /></span>
+          </button>
+          <NavLink to={`/w/${worldId}/tools`} className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2 text-[11px] ${isActive ? 'text-gold-2' : 'text-dim'}`}><Swords size={20} />Mesa</NavLink>
+          <button onClick={() => setDrawer(true)} aria-expanded={drawer} className="flex flex-col items-center gap-0.5 py-2 text-[11px] text-dim"><Menu size={20} />Menú</button>
+        </nav>
       </main>
       <SearchPalette worldId={worldId} open={search} onClose={() => setSearch(false)} />
       <NewEntryDialog world={world} folderId={creating?.folderId ?? null} open={!!creating} onClose={() => setCreating(null)} />

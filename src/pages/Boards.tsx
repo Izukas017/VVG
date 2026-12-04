@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
+import { createPinch } from '../gestures'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { nanoid } from 'nanoid'
 import { ArrowRight, LayoutDashboard, Minus, Plus, StickyNote, Trash2, X } from 'lucide-react'
@@ -70,6 +71,7 @@ function BoardCanvas({ board, entries, worldId }: { board: Board; entries: impor
   const [picker, setPicker] = useState(false)
   const drag = useRef<{ id: string | null; sx: number; sy: number; ox: number; oy: number } | null>(null)
   const byId = new Map(entries.map(e => [e.id, e]))
+  const pinch = useRef(createPinch(f => setView(v => ({ ...v, k: Math.min(2.5, Math.max(0.3, v.k * f)) })))).current
 
   const save = (p: Partial<Board>) => db.boards.update(board.id, { ...p, updatedAt: Date.now() })
   const commitItems = (next: BoardItem[]) => { setItems(next); save({ items: next }) }
@@ -123,8 +125,11 @@ function BoardCanvas({ board, entries, worldId }: { board: Board; entries: impor
       <div className="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden bg-[radial-gradient(circle,#2c261d_1px,transparent_1px)] [background-size:24px_24px] active:cursor-grabbing"
         onDoubleClick={e => { if (e.target === e.currentTarget) { const r = e.currentTarget.getBoundingClientRect(); addNote((e.clientX - r.left - view.x) / view.k - 100, (e.clientY - r.top - view.y) / view.k - 40) } }}
         onWheel={e => { const k = Math.min(2.5, Math.max(0.3, view.k * (e.deltaY < 0 ? 1.1 : 1 / 1.1))); setView(v => ({ ...v, k })) }}
+        onPointerDownCapture={e => pinch.down(e)}
+        onPointerUpCapture={e => pinch.up(e)} onPointerCancelCapture={e => pinch.up(e)}
         onPointerDown={e => { if (e.target === e.currentTarget) drag.current = { id: null, sx: e.clientX, sy: e.clientY, ox: view.x, oy: view.y } }}
         onPointerMove={e => {
+          if (pinch.move(e)) { drag.current = null; return }
           const d = drag.current; if (!d) return
           if (d.id === null) setView(v => ({ ...v, x: d.ox + e.clientX - d.sx, y: d.oy + e.clientY - d.sy }))
           else setItems(list => list.map(i => i.id === d.id ? { ...i, x: d.ox + (e.clientX - d.sx) / view.k, y: d.oy + (e.clientY - d.sy) / view.k } : i))

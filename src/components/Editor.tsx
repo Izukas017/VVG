@@ -135,7 +135,7 @@ export function Editor({ worldId, entryId, content, onChange }: {
   const c = () => editor.chain().focus()
   return (
     <div>
-      <div role="toolbar" aria-label="Formato" className="sticky top-0 z-10 mb-6 flex flex-wrap gap-0.5 rounded-lg border border-bronze bg-night-2/95 p-1 backdrop-blur">
+      <div role="toolbar" aria-label="Formato" className="sticky top-0 z-10 mb-6 flex gap-0.5 overflow-x-auto rounded-lg [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&>*]:shrink-0 border border-bronze bg-night-2/95 p-1 backdrop-blur">
         {btn(editor.isActive('heading', { level: 1 }), () => c().toggleHeading({ level: 1 }).run(), <Heading1 size={16} />, 'Título')}
         {btn(editor.isActive('heading', { level: 2 }), () => c().toggleHeading({ level: 2 }).run(), <Heading2 size={16} />, 'Subtítulo')}
         {btn(editor.isActive('bold'), () => c().toggleBold().run(), <Bold size={16} />, 'Negrita')}

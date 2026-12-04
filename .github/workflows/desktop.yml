@@ -40,9 +40,58 @@ jobs:
             src-tauri/target/release/bundle/appimage/*.AppImage
             src-tauri/target/release/bundle/deb/*.deb
 
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+      - name: Android NDK
+        run: sdkmanager --install "ndk;27.0.12077973" "build-tools;34.0.0" "platforms;android-34" > /dev/null
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
+      - run: npm ci
+      - name: Generar proyecto Android
+        env:
+          NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.0.12077973
+        run: npx tauri android init --ci
+      - name: Compilar APK
+        env:
+          NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.0.12077973
+        run: npx tauri android build --apk --ci --target aarch64 --target armv7 --target x86_64
+      - name: Firmar APK
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          # Con los secretos ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASSWORD se firma siempre con la misma clave
+          # (así Android acepta actualizar la app). Sin ellos, con una clave temporal.
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > vvg.jks; PASS="$KEYSTORE_PASSWORD"
+          else
+            PASS=temporal123
+            keytool -genkeypair -keystore vvg.jks -storepass "$PASS" -keypass "$PASS" -alias vvg -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=VVG"
+          fi
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          APK=$(find src-tauri/gen/android -name '*-release-unsigned.apk' | head -1)
+          echo "APK sin firmar: $APK"
+          "$BT/zipalign" -f -p 4 "$APK" aligned.apk
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p out
+          "$BT/apksigner" sign --ks vvg.jks --ks-pass "pass:$PASS" --ks-key-alias vvg --out "out/VVG_${VERSION}_android.apk" aligned.apk
+          "$BT/apksigner" verify "out/VVG_${VERSION}_android.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vvg-android
+          path: out/*.apk
+
   release:
     if: startsWith(github.ref, 'refs/tags/v') || inputs.release != ''
-    needs: build
+    needs: [build, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -61,4 +110,4 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "VVG $TAG" \
-            --notes "VVG: wiki de mundos con entradas enlazadas, mapas de Gato MapMaker, línea temporal, relaciones, grafo, árbol genealógico, plantillas, estadísticas 5e, sesiones, secretos, tableros, dados y combate. Todo se guarda en local; novedades en el README. Instaladores para Windows (.exe/.msi), macOS (.dmg) y Linux (.AppImage/.deb). Los instaladores no están firmados: en Windows pulsa «Más información → Ejecutar de todas formas»; en macOS, clic derecho → Abrir."
+            --notes "VVG: wiki de mundos con entradas enlazadas, mapas de Gato MapMaker, línea temporal, relaciones, grafo, árbol genealógico, plantillas, estadísticas 5e, sesiones, secretos, tableros, dados y combate. Todo se guarda en local; novedades en el README. Instaladores para Windows (.exe/.msi), macOS (.dmg), Linux (.AppImage/.deb) y Android (.apk). En iPhone, abre la web en Safari y usa «Añadir a pantalla de inicio». Los instaladores no están firmados: en Windows pulsa «Más información → Ejecutar de todas formas»; en macOS, clic derecho → Abrir."
