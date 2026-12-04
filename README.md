@@ -35,6 +35,13 @@ Herramienta de worldbuilding: mundos, wiki y entradas enlazadas. Web + app de es
 - **Exportar a Markdown** (.zip con un archivo por entrada y `[[enlaces]]`, listo para Obsidian).
 - **Sincronizar entre equipos**: vincula un mundo a un archivo en Dropbox/Drive/OneDrive y se guarda solo (Chrome, Edge y app de Windows). Importar un mundo que ya existe ofrece actualizarlo en vez de duplicarlo.
 
+## En el móvil
+
+- **Android**: descarga el `.apk` de la última [Release](https://github.com/Izukas017/VVG/releases) e instálalo (pide permitir apps de origen desconocido). O abre la web en Chrome y pulsa «Instalar app».
+- **iPhone / iPad**: abre https://izukas017.github.io/VVG/ en Safari → Compartir → «Añadir a pantalla de inicio». Funciona sin conexión.
+- En pantallas pequeñas hay barra de navegación inferior, el grafo y los tableros se mueven con el dedo y se acercan pellizcando.
+- Los datos se guardan en cada dispositivo. Para pasar un mundo del ordenador al móvil, usa Exportar/Importar.
+
 ## Gato MapMaker
 
 VVG incluye [Gato MapMaker](https://github.com/Izukas017/gato-mapmaker) en `mapmaker/` (se abre en `mapmaker.html`).
