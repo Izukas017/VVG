@@ -2,8 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search } from 'lucide-react'
-import { callNumber, db } from '../db'
-import { TypeMark } from './TypeIcon'
+import { db, TYPE_META } from '../db'
+import { TypeIcon } from './TypeIcon'
 
 export function SearchPalette({ worldId, open, onClose }: { worldId: string; open: boolean; onClose: () => void }) {
   const [q, setQ] = useState('')
@@ -22,10 +22,10 @@ export function SearchPalette({ worldId, open, onClose }: { worldId: string; ope
   if (!open) return null
   const go = (id: string) => { navigate(`/w/${worldId}/e/${id}`); onClose() }
   return (
-    <div className="fixed inset-0 z-40 flex items-start justify-center bg-ink/55 px-3 pt-[12vh]" onMouseDown={onClose}>
-      <div role="dialog" aria-label="Buscar entradas" className="leaf w-full max-w-xl" onMouseDown={e => e.stopPropagation()}>
-        <div className="flex items-center gap-2 border-b border-ink px-4">
-          <Search size={17} aria-hidden />
+    <div className="fixed inset-0 z-40 flex items-start justify-center bg-black/65 px-3 pt-[12vh] backdrop-blur-[2px]" onMouseDown={onClose}>
+      <div role="dialog" aria-label="Buscar entradas" className="panel w-full max-w-xl overflow-hidden rounded-xl border-bronze-2" onMouseDown={e => e.stopPropagation()}>
+        <div className="flex items-center gap-2 border-b border-bronze px-4">
+          <Search size={18} className="text-gold" aria-hidden />
           <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Busca por nombre, resumen o etiqueta"
             onKeyDown={e => {
               if (e.key === 'Escape') onClose()
@@ -36,16 +36,16 @@ export function SearchPalette({ worldId, open, onClose }: { worldId: string; ope
             className="w-full bg-transparent py-3.5 text-[17px] outline-none" />
         </div>
         <div className="max-h-[60vh] overflow-y-auto p-1">
-          {results.length === 0 && <div className="px-3 py-8 text-center font-serif text-[17px] italic text-ink-2">{entries.length ? 'Nada coincide con esa búsqueda.' : 'Este mundo aún no tiene entradas.'}</div>}
+          {results.length === 0 && <div className="px-3 py-8 text-center font-serif text-[17px] italic text-dim">{entries.length ? 'Nada coincide con esa búsqueda.' : 'Este mundo aún no tiene entradas.'}</div>}
           {results.map((e, i) => (
             <button key={e.id} onClick={() => go(e.id)} onMouseEnter={() => setSel(i)}
-              className={`flex w-full items-center gap-3 px-3 py-2 text-left ${i === sel ? 'bg-ink text-leaf' : ''}`}>
-              <TypeMark type={e.type} />
+              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left ${i === sel ? 'bg-night-3' : ''}`}>
+              <TypeIcon type={e.type} size={17} className={i === sel ? 'text-gold' : 'text-dim'} />
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[15px] font-semibold">{e.title}</div>
-                {e.summary && <div className={`truncate font-serif text-[15px] ${i === sel ? 'text-leaf/80' : 'text-ink-2'}`}>{e.summary}</div>}
+                <div className={`display truncate text-[1.1rem] ${i === sel ? 'text-gold-2' : 'text-parch'}`}>{e.title}</div>
+                {e.summary && <div className="truncate text-[14px] text-mute">{e.summary}</div>}
               </div>
-              <span className={`font-mono text-[11px] ${i === sel ? 'text-leaf/80' : 'text-ink-2'}`}>{callNumber(e, entries)}</span>
+              <span className="text-[13px] text-dim">{TYPE_META[e.type].label}</span>
             </button>
           ))}
         </div>

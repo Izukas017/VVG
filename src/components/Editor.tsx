@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 import { db } from '../db'
 import type { Entry } from '../types'
-import { TypeMark } from './TypeIcon'
+import { TypeIcon } from './TypeIcon'
 
 type Item = Pick<Entry, 'id' | 'title' | 'type'>
 
@@ -31,12 +31,12 @@ const MentionList = forwardRef<{ onKeyDown: (p: SuggestionKeyDownProps) => boole
       },
     }))
     return (
-      <div className="leaf w-72 p-1">
-        {props.items.length === 0 && <div className="px-3 py-2 font-serif text-[15px] italic text-ink-2">Ninguna entrada se llama así</div>}
+      <div className="panel w-72 rounded-lg p-1">
+        {props.items.length === 0 && <div className="px-3 py-2 text-[15px] italic text-dim">Ninguna entrada se llama así</div>}
         {props.items.map((it, i) => (
           <button key={it.id} onMouseDown={e => { e.preventDefault(); pick(i) }}
-            className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-[14px] ${i === sel ? 'bg-ink text-leaf' : 'hover:bg-leaf-2'}`}>
-            <TypeMark type={it.type} /> {it.title}
+            className={`flex w-full items-center gap-2.5 rounded-md px-3 py-1.5 text-left text-[15px] ${i === sel ? 'bg-night-3 text-gold-2' : 'text-parch-2 hover:bg-night-3'}`}>
+            <TypeIcon type={it.type} size={15} /> {it.title}
           </button>
         ))}
       </div>
@@ -115,7 +115,7 @@ export function Editor({ worldId, entryId, content, onChange }: {
     ],
     content: content ?? '',
     editorProps: {
-      attributes: { class: 'prose-manual', 'aria-label': 'Texto de la entrada' },
+      attributes: { class: 'prose-epic', 'aria-label': 'Texto de la entrada' },
       handleClickOn: (_v, _p, node) => {
         if (node.type.name === 'mention') { navigate(`/w/${worldId}/e/${node.attrs.id}`); return true }
         return false
@@ -127,12 +127,12 @@ export function Editor({ worldId, entryId, content, onChange }: {
   if (!editor) return null
   const btn = (active: boolean, onClick: () => void, icon: React.ReactNode, title: string) => (
     <button title={title} aria-label={title} aria-pressed={active} onMouseDown={e => { e.preventDefault(); onClick() }}
-      className={`p-1.5 ${active ? 'bg-ink text-leaf' : 'text-ink hover:bg-leaf-2'}`}>{icon}</button>
+      className={`rounded p-1.5 transition-colors ${active ? 'bg-gold/15 text-gold-2' : 'text-mute hover:bg-night-3 hover:text-parch'}`}>{icon}</button>
   )
   const c = () => editor.chain().focus()
   return (
     <div>
-      <div role="toolbar" aria-label="Formato" className="sticky top-0 z-10 mb-5 flex flex-wrap gap-0.5 border-y border-ink bg-leaf py-1">
+      <div role="toolbar" aria-label="Formato" className="sticky top-0 z-10 mb-6 flex flex-wrap gap-0.5 rounded-lg border border-bronze bg-night-2/95 p-1 backdrop-blur">
         {btn(editor.isActive('heading', { level: 1 }), () => c().toggleHeading({ level: 1 }).run(), <Heading1 size={16} />, 'Título')}
         {btn(editor.isActive('heading', { level: 2 }), () => c().toggleHeading({ level: 2 }).run(), <Heading2 size={16} />, 'Subtítulo')}
         {btn(editor.isActive('bold'), () => c().toggleBold().run(), <Bold size={16} />, 'Negrita')}

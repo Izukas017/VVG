@@ -7,6 +7,7 @@ export interface World {
   name: string
   description: string
   color: string
+  cover?: string | null
   createdAt: number
   updatedAt: number
 }

@@ -130,14 +130,13 @@ export async function importWorld(data: Awaited<ReturnType<typeof exportWorld>>)
   return worldId
 }
 
-/** Cada tipo es una división del manual: su cartón, su pestaña y su prefijo de código. */
-export const TYPE_META: Record<EntryType, { label: string; plural: string; color: string; onColor: string; code: string }> = {
-  character: { label: 'Personaje', plural: 'Personajes', color: '#de6329', onColor: '#151310', code: 'PJ' },
-  place: { label: 'Lugar', plural: 'Lugares', color: '#4f9a3a', onColor: '#151310', code: 'LU' },
-  thing: { label: 'Objeto', plural: 'Objetos', color: '#f2c12e', onColor: '#151310', code: 'OB' },
-  group: { label: 'Grupo', plural: 'Grupos', color: '#2a4db5', onColor: '#f4efe4', code: 'GR' },
-  event: { label: 'Evento', plural: 'Eventos', color: '#6f45b6', onColor: '#f4efe4', code: 'EV' },
-  lore: { label: 'Lore', plural: 'Lore', color: '#12978d', onColor: '#151310', code: 'LO' },
+export const TYPE_META: Record<EntryType, { label: string; plural: string; code: string }> = {
+  character: { label: 'Personaje', plural: 'Personajes', code: 'PJ' },
+  place: { label: 'Lugar', plural: 'Lugares', code: 'LU' },
+  thing: { label: 'Objeto', plural: 'Objetos', code: 'OB' },
+  group: { label: 'Grupo', plural: 'Grupos', code: 'GR' },
+  event: { label: 'Evento', plural: 'Eventos', code: 'EV' },
+  lore: { label: 'Lore', plural: 'Lore', code: 'LO' },
 }
 
 export const TYPES = Object.keys(TYPE_META) as EntryType[]

@@ -1,18 +1,16 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft, ChevronDown, ChevronRight, Compass, FolderPlus, Home, Menu, MoreHorizontal, Pencil, Plus, Search, Trash2, X,
 } from 'lucide-react'
-import { createEntry, createFolder, db, deleteFolder, TYPE_META, touchedThisSession } from '../db'
-import type { Entry, EntryType, Folder } from '../types'
-import { TypeMark } from '../components/TypeIcon'
+import { createEntry, createFolder, db, deleteFolder, touchedThisSession } from '../db'
+import type { Entry, Folder } from '../types'
+import { TypeIcon } from '../components/TypeIcon'
 import { SearchPalette } from '../components/SearchPalette'
-import { TabRail } from '../components/TabRail'
 
 export function WorldLayout() {
-  const { worldId = '', entryId } = useParams()
-  const [params] = useSearchParams()
+  const { worldId = '' } = useParams()
   const location = useLocation()
   const world = useLiveQuery(() => db.worlds.get(worldId), [worldId])
   const folders = useLiveQuery(() => db.folders.where('worldId').equals(worldId).sortBy('order'), [worldId]) ?? []
@@ -32,19 +30,13 @@ export function WorldLayout() {
 
   if (world === undefined) return null
   if (world === null) return (
-    <div className="grid h-full place-items-center bg-sienna p-6">
-      <div className="leaf p-8 text-center">
-        <p className="mb-4 font-serif text-lg">Este mundo no existe o se ha borrado.</p>
-        <Link to="/" className="btn btn-primary">Volver a tus mundos</Link>
+    <div className="grid h-full place-items-center p-6">
+      <div className="panel rounded-xl p-8 text-center">
+        <p className="mb-4 text-[18px] text-parch-2">Este mundo no existe o se ha borrado.</p>
+        <Link to="/" className="btn btn-gold">Volver a tus mundos</Link>
       </div>
     </div>
   )
-
-  // La división actual decide el color del cartón
-  const current: EntryType | 'all' = entryId
-    ? (entries.find(e => e.id === entryId)?.type ?? 'all')
-    : (location.pathname.endsWith('/explore') && (params.get('type') as EntryType)) || 'all'
-  const board = current === 'all' ? 'var(--color-sienna)' : TYPE_META[current].color
 
   const newEntry = async (folderId: string | null = null) => navigate(`/w/${worldId}/e/${await createEntry(worldId, { folderId })}`)
   const newFolder = async (parentId: string | null = null) => {
@@ -57,66 +49,75 @@ export function WorldLayout() {
   }
 
   const navItem = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center gap-2.5 px-3 py-1.5 text-[14px] ${isActive ? 'bg-spine-2 text-spine-text' : 'text-spine-mute hover:bg-spine-2 hover:text-spine-text'}`
+    `flex items-center gap-3 rounded-md px-3 py-2 text-[15px] transition-colors ${isActive ? 'bg-night-3 text-gold-2' : 'text-mute hover:bg-night-3 hover:text-parch'}`
 
-  const spine = (
-    <aside className="spine flex h-full w-72 shrink-0 flex-col bg-spine text-spine-text">
-      <div className="border-b border-spine-2 px-4 pb-4 pt-3">
-        <Link to="/" className="label mb-3 flex items-center gap-1.5 text-spine-mute hover:text-spine-text">
-          <ArrowLeft size={12} aria-hidden /> Tus mundos
+  const sidebar = (
+    <aside className="flex h-full w-72 shrink-0 flex-col border-r border-bronze bg-night-2">
+      <div className="px-4 pb-4 pt-4">
+        <Link to="/" className="mb-4 flex items-center gap-1.5 text-[13px] text-dim hover:text-parch">
+          <ArrowLeft size={14} aria-hidden /> Tus mundos
         </Link>
-        <h1 className="cond line-clamp-2 text-[26px] font-bold uppercase leading-none tracking-[0.01em]">{world.name}</h1>
-        <p className="label mt-1.5 text-spine-mute">{entries.length} entradas · {folders.length} carpetas</p>
-        <button onClick={() => newEntry()} className="btn btn-primary mt-4 w-full"><Plus size={15} aria-hidden /> Nueva entrada</button>
+        <div className="flex items-center gap-3">
+          <div className="h-11 w-11 shrink-0 overflow-hidden rounded-md border border-bronze-2 bg-night-3">
+            {world.cover
+              ? <img src={world.cover} alt="" className="h-full w-full object-cover" />
+              : <span className="display grid h-full place-items-center text-[22px] text-gold">{world.name.charAt(0)}</span>}
+          </div>
+          <div className="min-w-0">
+            <h1 className="display line-clamp-2 text-[19px] leading-tight text-parch">{world.name}</h1>
+            <p className="text-[13px] text-dim">{entries.length} entradas</p>
+          </div>
+        </div>
+        <button onClick={() => newEntry()} className="btn btn-gold mt-4 w-full"><Plus size={16} aria-hidden /> Nueva entrada</button>
       </div>
-      <nav className="space-y-px py-2" aria-label="Mundo">
-        <button onClick={() => setSearch(true)} className="flex w-full items-center gap-2.5 px-3 py-1.5 text-[14px] text-spine-mute hover:bg-spine-2 hover:text-spine-text">
-          <Search size={16} aria-hidden /> Buscar
-          <kbd className="label ml-auto border border-spine-mute/40 px-1.5 text-[10px]">Ctrl K</kbd>
+      <nav className="space-y-0.5 px-2" aria-label="Mundo">
+        <button onClick={() => setSearch(true)} className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-[15px] text-mute hover:bg-night-3 hover:text-parch">
+          <Search size={17} aria-hidden /> Buscar
+          <kbd className="ml-auto rounded border border-bronze-2 px-1.5 text-[11px] text-dim">Ctrl K</kbd>
         </button>
-        <NavLink end to={`/w/${worldId}`} className={navItem}><Home size={16} aria-hidden /> Índice</NavLink>
-        <NavLink to={`/w/${worldId}/explore`} className={navItem}><Compass size={16} aria-hidden /> Explorar</NavLink>
+        <NavLink end to={`/w/${worldId}`} className={navItem}><Home size={17} aria-hidden /> Portada</NavLink>
+        <NavLink to={`/w/${worldId}/explore`} className={navItem}><Compass size={17} aria-hidden /> Explorar</NavLink>
       </nav>
-      <div className="flex items-center justify-between border-t border-spine-2 px-3 pb-1 pt-3">
-        <h2 className="label text-spine-mute">Documentos</h2>
+      <div className="mx-4 mt-4 gilt-rule opacity-60" />
+      <div className="flex items-center justify-between px-4 pb-1 pt-3">
+        <h2 className="text-[13px] font-medium text-dim">Documentos</h2>
         <div className="flex">
-          <button title="Nueva carpeta" aria-label="Nueva carpeta" onClick={() => newFolder()} className="p-1 text-spine-mute hover:text-spine-text"><FolderPlus size={15} /></button>
-          <button title="Nueva entrada" aria-label="Nueva entrada suelta" onClick={() => newEntry()} className="p-1 text-spine-mute hover:text-spine-text"><Plus size={15} /></button>
+          <button title="Nueva carpeta" aria-label="Nueva carpeta" onClick={() => newFolder()} className="rounded p-1 text-dim hover:bg-night-3 hover:text-parch"><FolderPlus size={16} /></button>
+          <button title="Nueva entrada" aria-label="Nueva entrada suelta" onClick={() => newEntry()} className="rounded p-1 text-dim hover:bg-night-3 hover:text-parch"><Plus size={16} /></button>
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto pb-6"
+      <div className="flex-1 overflow-y-auto px-2 pb-6"
         onDragOver={e => e.preventDefault()}
         onDrop={e => { const d = readDrag(e); if (d) move(d.id, d.kind, null) }}>
         <Tree worldId={worldId} parentId={null} folders={folders} entries={entries} depth={0}
           onNewEntry={newEntry} onNewFolder={newFolder} onMove={move} />
         {entries.length === 0 && folders.length === 0 && (
-          <p className="px-4 py-3 font-serif text-[15px] italic text-spine-mute">Aún no hay nada. Crea una entrada o una carpeta.</p>
+          <p className="px-3 py-3 text-[15px] italic text-dim">Aún no hay nada. Crea una entrada o una carpeta.</p>
         )}
       </div>
     </aside>
   )
 
   return (
-    <div className="flex h-full" style={{ ['--board' as string]: board }}>
-      <div className="hidden lg:flex">{spine}</div>
+    <div className="flex h-full">
+      <div className="hidden lg:flex">{sidebar}</div>
       {drawer && (
         <div className="fixed inset-0 z-30 flex lg:hidden">
-          {spine}
-          <button aria-label="Cerrar menú" className="flex-1 bg-ink/50" onClick={() => setDrawer(false)} />
+          {sidebar}
+          <button aria-label="Cerrar menú" className="flex-1 bg-black/60" onClick={() => setDrawer(false)} />
         </div>
       )}
-      <main className="flex min-w-0 flex-1 flex-col" style={{ background: board }}>
-        <div className="flex items-center gap-2 bg-spine px-2 py-1.5 lg:hidden">
-          <button aria-label="Abrir menú" onClick={() => setDrawer(true)} className="p-2 text-spine-text">{drawer ? <X size={20} /> : <Menu size={20} />}</button>
-          <span className="cond truncate text-lg font-bold uppercase text-spine-text">{world.name}</span>
-          <button aria-label="Buscar" onClick={() => setSearch(true)} className="ml-auto p-2 text-spine-text"><Search size={18} /></button>
+      <main className="flex min-w-0 flex-1 flex-col">
+        <div className="flex items-center gap-1 border-b border-bronze bg-night-2 px-2 py-1.5 lg:hidden">
+          <button aria-label="Abrir menú" onClick={() => setDrawer(true)} className="rounded p-2 text-parch">{drawer ? <X size={20} /> : <Menu size={20} />}</button>
+          <span className="display min-w-0 flex-1 truncate text-[18px]">{world.name}</span>
+          <button aria-label="Buscar" onClick={() => setSearch(true)} className="rounded p-2 text-parch"><Search size={19} /></button>
+          <button onClick={() => newEntry()} className="btn btn-gold px-2.5 py-1"><Plus size={16} aria-hidden /><span className="sr-only sm:not-sr-only">Nueva</span></button>
         </div>
-        <div className="md:hidden"><TabRail worldId={worldId} entries={entries} current={current} vertical={false} /></div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5 lg:p-7">
+        <div key={location.pathname} className="page-in min-h-0 flex-1 overflow-y-auto">
           <Outlet />
         </div>
       </main>
-      <div className="hidden md:block"><TabRail worldId={worldId} entries={entries} current={current} /></div>
       <SearchPalette worldId={worldId} open={search} onClose={() => setSearch(false)} />
     </div>
   )
@@ -150,17 +151,12 @@ function Tree({ parentId, ...p }: TreeProps & { parentId: string | null }) {
       {items.map(e => (
         <NavLink key={e.id} to={`/w/${p.worldId}/e/${e.id}`} draggable
           onDragStart={ev => ev.dataTransfer.setData('application/x-vvg', JSON.stringify({ id: e.id, kind: 'entry' }))}
-          style={{ paddingLeft: 14 + p.depth * 14 }}
-          className={({ isActive }) => `flex items-center gap-2.5 py-1 pr-3 text-[14px] ${isActive ? 'bg-leaf font-medium text-ink' : 'text-spine-text/85 hover:bg-spine-2'}`}>
-          {({ isActive }) => (
-            <>
-              <TypeMark type={e.type} size={9} className={isActive ? '' : 'border-spine'} />
-              <span className="truncate">{e.title || 'Sin título'}</span>
-              {touchedThisSession.has(e.id) && (
-                <span title="Editada en esta sesión" aria-label="editada en esta sesión"
-                  className={`ml-auto h-[7px] w-[7px] shrink-0 rounded-full ${isActive ? 'bg-ink' : 'bg-spine-mute'}`} />
-              )}
-            </>
+          style={{ paddingLeft: 12 + p.depth * 14 }}
+          className={({ isActive }) => `flex items-center gap-2.5 rounded-md py-1.5 pr-3 text-[15px] transition-colors ${isActive ? 'bg-night-3 text-gold-2' : 'text-parch-2 hover:bg-night-3 hover:text-parch'}`}>
+          <TypeIcon type={e.type} size={15} className="opacity-70" />
+          <span className="truncate">{e.title || 'Sin título'}</span>
+          {touchedThisSession.has(e.id) && (
+            <span title="Editada en esta sesión" aria-label="editada en esta sesión" className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-gold" />
           )}
         </NavLink>
       ))}
@@ -179,16 +175,16 @@ function FolderNode({ folder, ...p }: TreeProps & { folder: Folder }) {
         onDragOver={e => { e.preventDefault(); e.stopPropagation(); setOver(true) }}
         onDragLeave={() => setOver(false)}
         onDrop={e => { setOver(false); const d = readDrag(e); if (d) { p.onMove(d.id, d.kind, folder.id); setOpen(true) } }}
-        style={{ paddingLeft: 8 + p.depth * 14 }}
-        className={`group relative flex items-center gap-1 py-1 pr-1.5 text-[14px] text-spine-text hover:bg-spine-2 ${over ? 'outline outline-2 -outline-offset-2 outline-chrome' : ''}`}>
+        style={{ paddingLeft: 6 + p.depth * 14 }}
+        className={`group relative flex items-center gap-1 rounded-md py-1.5 pr-1.5 text-[15px] text-parch hover:bg-night-3 ${over ? 'outline outline-1 -outline-offset-1 outline-gold' : ''}`}>
         <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-1.5">
           {open ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
-          <span className="cond truncate text-[14px] font-semibold uppercase tracking-[0.03em]">{folder.name}</span>
+          <span className="truncate font-medium">{folder.name}</span>
         </button>
-        <button aria-label={`Nueva entrada en ${folder.name}`} onClick={() => p.onNewEntry(folder.id)} className="p-0.5 text-spine-mute opacity-0 hover:text-spine-text group-hover:opacity-100 focus-visible:opacity-100"><Plus size={14} /></button>
-        <button aria-label={`Opciones de ${folder.name}`} onClick={() => setMenu(!menu)} className="p-0.5 text-spine-mute opacity-0 hover:text-spine-text group-hover:opacity-100 focus-visible:opacity-100"><MoreHorizontal size={14} /></button>
+        <button aria-label={`Nueva entrada en ${folder.name}`} onClick={() => p.onNewEntry(folder.id)} className="p-0.5 text-dim opacity-0 hover:text-parch group-hover:opacity-100 focus-visible:opacity-100"><Plus size={14} /></button>
+        <button aria-label={`Opciones de ${folder.name}`} onClick={() => setMenu(!menu)} className="p-0.5 text-dim opacity-0 hover:text-parch group-hover:opacity-100 focus-visible:opacity-100"><MoreHorizontal size={14} /></button>
         {menu && (
-          <div role="menu" className="leaf absolute right-1 top-7 z-20 w-44 p-1 text-ink" onMouseLeave={() => setMenu(false)}>
+          <div role="menu" className="panel absolute right-1 top-8 z-20 w-48 rounded-lg p-1" onMouseLeave={() => setMenu(false)}>
             <MenuItem icon={<FolderPlus size={14} />} onClick={() => { setMenu(false); p.onNewFolder(folder.id) }}>Subcarpeta</MenuItem>
             <MenuItem icon={<Pencil size={14} />} onClick={() => {
               setMenu(false)
@@ -209,7 +205,7 @@ function FolderNode({ folder, ...p }: TreeProps & { folder: Folder }) {
 
 function MenuItem({ icon, children, onClick, danger }: { icon: React.ReactNode; children: React.ReactNode; onClick: () => void; danger?: boolean }) {
   return (
-    <button role="menuitem" onClick={onClick} className={`flex w-full items-center gap-2 px-2 py-1.5 text-left text-[14px] ${danger ? 'text-vermilion hover:bg-vermilion hover:text-leaf' : 'hover:bg-leaf-2'}`}>
+    <button role="menuitem" onClick={onClick} className={`flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[15px] ${danger ? 'text-blood hover:bg-blood/10' : 'text-parch-2 hover:bg-night-3 hover:text-parch'}`}>
       {icon}{children}
     </button>
   )

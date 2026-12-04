@@ -9,18 +9,18 @@ related_targets: []
 
 Scope: the whole working app (world list, world home, explore, entry). Mode: Operate.
 Audience/job: tabletop GMs preparing campaigns and looking things up mid-session. Task first: find, read, write, link.
-Constraints: keep every function and route; standard web controls; works offline in Tauri (fonts bundled).
+Constraints: keep every function and route; standard web controls; works offline in Tauri (fonts bundled). User rejected the tabbed-manual build: too many colours, the side tab rail, and condensed caps plus serif body.
 
 ## Direction contract
 
-THESIS: VVG is the campaign's reference manual lying open at a tabbed section. It refuses the category default of a grey dark-mode sidebar with one purple accent; colour does structural work as section boards.
+THESIS: VVG is the GM's own campaign book: dark, gilded, led by cover art. It refuses both the grey SaaS wiki and the multi-colour section boards the user rejected; one gold carries every emphasis.
 
-OWN-WORLD: milk-acetate leaves (#f4efe4) laid over full-strength section boards, one hue per entry type: character oxide orange, place grass, thing chrome yellow, group ultramarine, event violet, lore teal, world/all sienna; vermilion held out for errors and destructive actions only. Print-ink black (#151310) rules and type. Archivo (condensed bold, uppercase) for heads and controls, EB Garamond 17/26 at 62ch for prose, Martian Mono for labels, call numbers and counts (tabular). Leaves carry one short hard shadow on the cut side; corners square; buttons chrome-yellow with ink border, secondary ink-outline turning solid black when active.
+OWN-WORLD: warm near-black ground (#0f0d0b) with raised panels (#18150f, #211c15) and hairline bronze borders (#2f2920); parchment text (#ece4d4), muted (#a99d87). Gold (#d6b16a) is the only hue: primary action, links, active state, rules and ornament. Entry types are told apart by drawn icons, never by colour. Alegreya (calligraphic book serif, title case) for display and headings; Alegreya Sans for UI and body. Cover images run full-bleed and fade into the ground.
 
-STORY: the GM sees their world's sections and extent at a glance, opens any entry in two moves (tab or Ctrl+K), writes with @-links, and reads backlinks as the manual's cross-references.
+STORY: the GM opens a world and sees its cover and contents, jumps to any entry in two moves (sidebar or Ctrl+K), writes with @-links, and follows cross-references.
 
-FIRST VIEWPORT: left index rail (world, search, home, explore, folder tree). Centre: the current leaf on its section board; entry title in Archivo condensed, call number (e.g. PJ·014) in mono top-left, prose column 62ch, infobox leaf at right. Right fore edge: the stepped tab rail, one tab per type, height proportional to entry count, current tab extended and continuous with the board. Primary action (new entry) chrome-yellow in the index rail head.
+FIRST VIEWPORT: left sidebar (world, gold New entry button, search, index, explore, folder tree). Main: on world home, a full-width cover banner with the world title in Alegreya over a gradient fade, then contents by type and recent entries; on an entry, the entry image as a banner behind the title, prose at 68ch, a framed stat panel at right.
 
-FORM: challenger rw-manual-acetate-tab-board, chosen by the user over assigned candidate 5 (library card catalog); seed:9b3940b9b228cd6f. Raises: Ikeda datamatics (tabular mono numerics everywhere a count appears); character goods catalog (every entry card carries one fixed summary line under its name); timetable slide rack (rank by weight and case, few sizes); gate board (entries changed this session keep a filled hole mark). Signature move: the extent tab rail. Motion: no easing, 90ms steps(2) hinge on leaves and tabs; reduced motion disables it.
+FORM: pinned by the user ("Fantasía épica: oscuro con dorados, imágenes grandes de portada y una tipografía con carácter"); seed: none (pinned). Signature move: gilded cover banners that fade into the page, with a thin gold double rule as the section ornament.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

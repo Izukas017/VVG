@@ -14,10 +14,10 @@ export function Worlds() {
   }) ?? {}
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [needsName, setNeedsName] = useState(false)
   const navigate = useNavigate()
   const fileRef = useRef<HTMLInputElement>(null)
   const nameRef = useRef<HTMLInputElement>(null)
-  const [needsName, setNeedsName] = useState(false)
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -26,65 +26,71 @@ export function Worlds() {
   }
 
   return (
-    <div className="min-h-full bg-sienna p-3 sm:p-6 lg:p-10" style={{ ['--board' as string]: 'var(--color-sienna)' }}>
-      <div className="leaf leaf-holes mx-auto max-w-[980px] px-6 py-8 sm:pl-14 sm:pr-10 lg:py-12">
-        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-ink pb-6">
-          <div>
-            <p className="cond text-[clamp(3.5rem,9vw,6rem)] font-bold uppercase leading-[0.85] tracking-[-0.02em]">VVG</p>
-            <h1 className="mt-3 font-serif text-[1.375rem] text-ink-2">Los manuales de tus campañas. Gratis, abiertos y guardados en este equipo.</h1>
+    <div className="page-in min-h-full overflow-y-auto">
+      <header className="relative isolate overflow-hidden border-b border-bronze">
+        <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(90%_120%_at_80%_-10%,#3a2c18_0%,#1a150f_45%,#0f0d0b_100%)]" />
+        <div className="mx-auto max-w-[1100px] px-6 pb-10 pt-12 sm:px-10 sm:pt-16">
+          <div className="flex items-center gap-3">
+            <img src="./favicon.svg" alt="" className="h-9 w-9" />
+            <span className="display text-[1.6rem] text-gold">VVG</span>
           </div>
-          <div className="flex gap-2">
-            <button onClick={() => fileRef.current?.click()} className="btn"><Upload size={14} aria-hidden /> Importar</button>
-            <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={async e => {
-              const f = e.target.files?.[0]
-              if (!f) return
-              setError(null)
-              try { navigate(`/w/${await importWorld(JSON.parse(await f.text()))}`) }
-              catch { setError(`"${f.name}" no es un mundo exportado de VVG. Exporta uno desde esta lista y vuelve a probar.`) }
-              e.target.value = ''
-            }} />
-          </div>
-        </header>
+          <h1 className="display mt-6 max-w-[18ch] text-[clamp(2.5rem,6vw,4.25rem)] leading-[1.03] text-parch">Los mundos de tus campañas</h1>
+          <p className="mt-3 max-w-[52ch] text-[1.2rem] text-parch-2">Personajes, lugares y secretos enlazados entre sí. Gratis, abierto y guardado en este equipo.</p>
+          <form onSubmit={create} className="mt-8 flex max-w-2xl flex-wrap gap-2">
+            <label htmlFor="new-world" className="sr-only">Nombre del nuevo mundo</label>
+            <input id="new-world" ref={nameRef} value={name} aria-invalid={needsName} aria-describedby={needsName ? 'name-hint' : undefined}
+              onChange={e => { setName(e.target.value); setNeedsName(false) }}
+              placeholder="Nombre del nuevo mundo, p. ej. Las Marcas de Ceniza" className="field min-w-[240px] flex-1" />
+            <button type="submit" className="btn btn-gold px-5"><Plus size={16} aria-hidden /> Crear mundo</button>
+            <button type="button" onClick={() => fileRef.current?.click()} className="btn"><Upload size={15} aria-hidden /> Importar</button>
+          </form>
+          {needsName && <p id="name-hint" className="mt-2 text-[15px] text-blood">Ponle un nombre al mundo para crearlo.</p>}
+          {error && <p role="alert" className="mt-2 text-[15px] text-blood">{error}</p>}
+          <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={async e => {
+            const f = e.target.files?.[0]
+            if (!f) return
+            setError(null)
+            try { navigate(`/w/${await importWorld(JSON.parse(await f.text()))}`) }
+            catch { setError(`"${f.name}" no es un mundo exportado de VVG. Exporta uno desde esta lista y vuelve a probar.`) }
+            e.target.value = ''
+          }} />
+        </div>
+      </header>
 
-        {error && <p role="alert" className="mt-4 border border-vermilion px-4 py-2 text-[15px] text-vermilion">{error}</p>}
-
-        <form onSubmit={create} className="mt-6 flex flex-wrap gap-2">
-          <label htmlFor="new-world" className="sr-only">Nombre del nuevo mundo</label>
-          <input id="new-world" ref={nameRef} value={name} aria-invalid={needsName} aria-describedby={needsName ? 'name-hint' : undefined}
-            onChange={e => { setName(e.target.value); setNeedsName(false) }} placeholder="Nombre del nuevo mundo, p. ej. Las Marcas de Ceniza"
-            className="field min-w-[240px] flex-1" />
-          <button type="submit" className="btn btn-primary"><Plus size={15} aria-hidden /> Crear mundo</button>
-        </form>
-        {needsName && <p id="name-hint" className="mt-2 font-serif text-[16px] italic text-vermilion">Ponle un nombre al mundo para crearlo.</p>}
-
-        <section className="mt-10" aria-labelledby="mine">
-          <h2 id="mine" className="cond mb-2 text-[22px] font-bold uppercase tracking-[0.02em]">Tus mundos</h2>
-          {worlds && worlds.length === 0 ? (
-            <p className="border border-dashed border-ink-3 px-6 py-10 text-center font-serif text-[18px] text-ink-2">
-              Aún no hay ningún mundo. Ponle nombre arriba y empieza a llenarlo.
-            </p>
-          ) : (
-            <ul className="border-t border-ink">
-              {worlds?.map(w => (
-                <li key={w.id} className="group flex items-center gap-4 border-b border-ink/25 hover:bg-leaf-2">
-                  <Link to={`/w/${w.id}`} className="flex min-w-0 flex-1 items-baseline gap-4 py-3">
-                    <span className="cond max-w-full shrink-0 truncate text-[24px] font-bold uppercase leading-tight sm:max-w-[55%]">{w.name}</span>
-                    <span className="hidden truncate font-serif text-[16px] text-ink-2 sm:inline">{w.description}</span>
-                  </Link>
-                  <span className="label shrink-0 text-ink-2">{String(counts[w.id] ?? 0).padStart(3, '0')} entradas</span>
-                  <span className="label hidden w-24 shrink-0 text-right text-ink-2 md:inline">{timeAgo(w.updatedAt)}</span>
-                  <div className="flex shrink-0 gap-1 pr-2">
-                    <button title="Exportar a JSON" aria-label={`Exportar ${w.name}`} onClick={async () => downloadJSON(`${w.name}.vvg.json`, await exportWorld(w.id))}
-                      className="btn px-1.5 py-1"><Download size={14} /></button>
-                    <button title="Borrar mundo" aria-label={`Borrar ${w.name}`} onClick={() => { if (confirm(`¿Borrar "${w.name}" con todas sus entradas? No se puede deshacer; exporta antes si quieres una copia.`)) deleteWorld(w.id) }}
-                      className="btn btn-danger px-1.5 py-1"><Trash2 size={14} /></button>
+      <section className="mx-auto max-w-[1100px] px-6 py-10 sm:px-10" aria-labelledby="mine">
+        <h2 id="mine" className="display mb-5 text-[1.75rem] text-parch">Tus mundos</h2>
+        {worlds && worlds.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-bronze-2 px-6 py-12 text-center text-[18px] text-parch-2">
+            Aún no hay ningún mundo. Ponle nombre arriba y empieza a llenarlo.
+          </p>
+        ) : (
+          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {worlds?.map(w => (
+              <li key={w.id} className="group relative overflow-hidden rounded-xl border border-bronze bg-night-2 transition-colors hover:border-gold-deep">
+                <Link to={`/w/${w.id}`} className="block">
+                  <div className="relative aspect-[16/10] overflow-hidden bg-night-3">
+                    {w.cover
+                      ? <img src={w.cover} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+                      : <div className="grid h-full place-items-center bg-[radial-gradient(circle_at_60%_20%,#3a2c18,#18150f_70%)]"><span className="display text-[5rem] leading-none text-gold/50">{w.name.charAt(0)}</span></div>}
+                    <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-night-2 via-transparent to-transparent" />
                   </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+                  <div className="px-5 pb-5 pt-1">
+                    <h3 className="display truncate text-[1.45rem] text-parch group-hover:text-gold-2">{w.name}</h3>
+                    {w.description && <p className="mt-1 line-clamp-2 text-[15px] text-mute">{w.description}</p>}
+                    <p className="mt-3 text-[13px] text-dim">{counts[w.id] ?? 0} entradas · {timeAgo(w.updatedAt)}</p>
+                  </div>
+                </Link>
+                <div className="absolute right-3 top-3 flex gap-1.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                  <button title="Exportar a JSON" aria-label={`Exportar ${w.name}`} onClick={async () => downloadJSON(`${w.name}.vvg.json`, await exportWorld(w.id))}
+                    className="btn bg-night/80 px-2 py-1.5 backdrop-blur-sm"><Download size={15} /></button>
+                  <button title="Borrar mundo" aria-label={`Borrar ${w.name}`} onClick={() => { if (confirm(`¿Borrar "${w.name}" con todas sus entradas? No se puede deshacer; exporta antes si quieres una copia.`)) deleteWorld(w.id) }}
+                    className="btn bg-night/80 px-2 py-1.5 text-blood backdrop-blur-sm hover:border-blood/50"><Trash2 size={15} /></button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   )
 }
