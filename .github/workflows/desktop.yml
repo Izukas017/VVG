@@ -2,6 +2,11 @@ name: Build desktop app
 
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Versión a publicar (p. ej. v0.1.0). Vacío = solo compilar.'
+        required: false
+        default: ''
   push:
     tags: ['v*']
 
@@ -36,7 +41,7 @@ jobs:
             src-tauri/target/release/bundle/deb/*.deb
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.release != ''
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -47,8 +52,10 @@ jobs:
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release || github.ref_name }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* \
+          gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
-            --title "VVG $GITHUB_REF_NAME" \
+            --target "$GITHUB_SHA" \
+            --title "VVG $TAG" \
             --notes "Primera versión de VVG: wiki de mundos con entradas enlazadas, carpetas, búsqueda y mapas de Gato MapMaker con chinchetas. Todo se guarda en local. Instaladores para Windows (.exe/.msi), macOS (.dmg) y Linux (.AppImage/.deb). Los instaladores no están firmados: en Windows pulsa «Más información → Ejecutar de todas formas»; en macOS, clic derecho → Abrir."
