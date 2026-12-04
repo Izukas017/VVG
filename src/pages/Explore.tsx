@@ -1,10 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
-import { Search } from 'lucide-react'
-import { db, TYPE_META } from '../db'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { ArrowDown, ArrowUp, Search } from 'lucide-react'
+import { callNumber, db, TYPE_META, TYPES } from '../db'
 import type { EntryType } from '../types'
-import { EntryCard } from '../components/EntryCard'
+import { TypeMark } from '../components/TypeIcon'
+import { timeAgo } from '../util'
+
+type SortKey = 'code' | 'title' | 'updatedAt'
 
 export function Explore() {
   const { worldId = '' } = useParams()
@@ -12,40 +15,92 @@ export function Explore() {
   const type = params.get('type') as EntryType | null
   const tag = params.get('tag')
   const [q, setQ] = useState('')
+  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'title', dir: 1 })
   const entries = useLiveQuery(() => db.entries.where('worldId').equals(worldId).toArray(), [worldId]) ?? []
   const tags = useMemo(() => [...new Set(entries.flatMap(e => e.tags))].sort(), [entries])
-  const list = entries
+  const rows = entries
     .filter(e => !type || e.type === type)
     .filter(e => !tag || e.tags.includes(tag))
-    .filter(e => !q || e.title.toLowerCase().includes(q.toLowerCase()))
-    .sort((a, b) => a.title.localeCompare(b.title))
+    .filter(e => !q || e.title.toLowerCase().includes(q.toLowerCase()) || e.summary.toLowerCase().includes(q.toLowerCase()))
+    .map(e => ({ e, code: callNumber(e, entries) }))
+    .sort((a, b) => {
+      const v = sort.key === 'title' ? a.e.title.localeCompare(b.e.title)
+        : sort.key === 'code' ? a.code.localeCompare(b.code) : a.e.updatedAt - b.e.updatedAt
+      return v * sort.dir
+    })
   const set = (k: string, v: string | null) => { const p = new URLSearchParams(params); if (v) p.set(k, v); else p.delete(k); setParams(p) }
-  const chip = (active: boolean) => `rounded-full border px-3 py-1 text-sm ${active ? 'border-accent bg-accent/20 text-ink-100' : 'border-ink-700 text-ink-300 hover:bg-ink-850'}`
+  const head = (key: SortKey, label: string, cls = '') => (
+    <th scope="col" className={`py-2 pr-4 ${cls}`} aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
+      <button onClick={() => setSort(s => ({ key, dir: s.key === key ? (s.dir === 1 ? -1 : 1) : 1 }))} className="label flex items-center gap-1 text-ink">
+        {label}{sort.key === key && (sort.dir === 1 ? <ArrowUp size={11} /> : <ArrowDown size={11} />)}
+      </button>
+    </th>
+  )
 
   return (
-    <div className="mx-auto max-w-5xl px-8 py-10">
-      <h1 className="mb-6 font-serif text-3xl font-bold">Explorar</h1>
-      <div className="mb-4 flex items-center gap-2 rounded-lg border border-ink-800 bg-ink-900 px-3">
-        <Search size={16} className="text-ink-500" />
-        <input value={q} onChange={e => setQ(e.target.value)} placeholder="Filtrar por título…" className="w-full bg-transparent py-2 text-sm outline-none" />
-      </div>
-      <div className="mb-3 flex flex-wrap gap-2">
-        <button className={chip(!type)} onClick={() => set('type', null)}>Todo</button>
-        {(Object.keys(TYPE_META) as EntryType[]).map(t => (
-          <button key={t} className={chip(type === t)} onClick={() => set('type', t)}>{TYPE_META[t].plural}</button>
-        ))}
+    <div className="leaf leaf-holes mx-auto max-w-[1100px] px-6 py-8 sm:pl-14 sm:pr-10 lg:py-10">
+      <h1 className="cond text-[clamp(2.25rem,5vw,3.75rem)] font-bold uppercase leading-none">
+        {type ? TYPE_META[type].plural : 'Todas las entradas'}
+      </h1>
+      <p className="label mt-2 text-ink-2">{rows.length} de {entries.length} entradas{tag && ` · etiqueta #${tag}`}</p>
+
+      <div className="mt-6 flex flex-wrap items-center gap-2 border-y border-ink py-3">
+        <label className="flex min-w-[220px] flex-1 items-center gap-2 border border-ink bg-leaf px-3">
+          <Search size={15} aria-hidden />
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Filtrar por título o resumen"
+            className="w-full bg-transparent py-1.5 text-[15px] outline-none" />
+        </label>
+        <div role="group" aria-label="Tipo" className="flex flex-wrap gap-1">
+          <button className="btn" aria-pressed={!type} onClick={() => set('type', null)}>Todo</button>
+          {TYPES.map(t => (
+            <button key={t} className="btn" aria-pressed={type === t} onClick={() => set('type', type === t ? null : t)}>
+              <TypeMark type={t} size={9} />{TYPE_META[t].plural}
+            </button>
+          ))}
+        </div>
       </div>
       {tags.length > 0 && (
-        <div className="mb-6 flex flex-wrap gap-1.5">
+        <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Etiquetas">
           {tags.map(t => (
-            <button key={t} onClick={() => set('tag', tag === t ? null : t)}
-              className={`rounded px-2 py-0.5 text-xs ${tag === t ? 'bg-accent text-white' : 'bg-ink-850 text-ink-300'}`}>#{t}</button>
+            <button key={t} onClick={() => set('tag', tag === t ? null : t)} aria-pressed={tag === t}
+              className={`label border px-2 py-1 ${tag === t ? 'border-ink bg-ink text-leaf' : 'border-ink-3 text-ink-2 hover:border-ink hover:text-ink'}`}>#{t}</button>
           ))}
         </div>
       )}
-      {list.length === 0
-        ? <p className="py-16 text-center text-ink-500">No hay entradas que coincidan</p>
-        : <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">{list.map(e => <EntryCard key={e.id} e={e} />)}</div>}
+
+      {rows.length === 0 ? (
+        <div className="mt-8 border border-dashed border-ink-3 px-6 py-12 text-center font-serif text-[18px] text-ink-2">
+          {entries.length === 0 ? 'Todavía no hay entradas en este mundo.' : 'Ninguna entrada coincide con estos filtros.'}
+          {(q || type || tag) && entries.length > 0 && (
+            <div className="mt-4"><button className="btn" onClick={() => { setQ(''); setParams({}) }}>Quitar filtros</button></div>
+          )}
+        </div>
+      ) : (
+        <table className="mt-6 w-full border-collapse text-left">
+          <thead className="border-b border-ink">
+            <tr>
+              {head('code', 'Código', 'w-24')}
+              {head('title', 'Título')}
+              <th scope="col" className="label hidden py-2 pr-4 text-ink md:table-cell">Resumen</th>
+              {head('updatedAt', 'Editado', 'w-28')}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ e, code }) => (
+              <tr key={e.id} className="border-b border-ink/20 hover:bg-leaf-2">
+                <td className="py-2.5 pr-4 font-mono text-[12px] text-ink-2">{code}</td>
+                <td className="py-2.5 pr-4">
+                  <Link to={`/w/${worldId}/e/${e.id}`} className="flex items-center gap-2 font-semibold hover:underline hover:underline-offset-4">
+                    <TypeMark type={e.type} />{e.title || 'Sin título'}
+                  </Link>
+                </td>
+                <td className="hidden max-w-0 truncate py-2.5 pr-4 font-serif text-[16px] text-ink-2 md:table-cell">{e.summary || '—'}</td>
+                <td className="label py-2.5 text-ink-2">{timeAgo(e.updatedAt)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </div>
   )
 }

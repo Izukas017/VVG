@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 import { db } from '../db'
 import type { Entry } from '../types'
-import { TypeIcon } from './TypeIcon'
+import { TypeMark } from './TypeIcon'
 
 type Item = Pick<Entry, 'id' | 'title' | 'type'>
 
@@ -31,12 +31,12 @@ const MentionList = forwardRef<{ onKeyDown: (p: SuggestionKeyDownProps) => boole
       },
     }))
     return (
-      <div className="w-64 rounded-lg border border-ink-700 bg-ink-850 p-1 shadow-xl">
-        {props.items.length === 0 && <div className="px-3 py-2 text-sm text-ink-500">Sin resultados</div>}
+      <div className="leaf w-72 p-1">
+        {props.items.length === 0 && <div className="px-3 py-2 font-serif text-[15px] italic text-ink-2">Ninguna entrada se llama así</div>}
         {props.items.map((it, i) => (
           <button key={it.id} onMouseDown={e => { e.preventDefault(); pick(i) }}
-            className={`flex w-full items-center gap-2 rounded px-3 py-1.5 text-left text-sm ${i === sel ? 'bg-accent/25' : 'hover:bg-ink-800'}`}>
-            <TypeIcon type={it.type} size={14} /> {it.title}
+            className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-[14px] ${i === sel ? 'bg-ink text-leaf' : 'hover:bg-leaf-2'}`}>
+            <TypeMark type={it.type} /> {it.title}
           </button>
         ))}
       </div>
@@ -110,12 +110,12 @@ export function Editor({ worldId, entryId, content, onChange }: {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ link: { openOnClick: false } }),
-      Placeholder.configure({ placeholder: 'Empieza a escribir… usa @ para enlazar otras entradas' }),
+      Placeholder.configure({ placeholder: 'Escribe aquí. Usa @ para enlazar otra entrada del mundo.' }),
       mentionExtension(worldId, entryId),
     ],
     content: content ?? '',
     editorProps: {
-      attributes: { class: 'prose prose-invert max-w-none prose-headings:font-serif prose-a:text-accent-soft' },
+      attributes: { class: 'prose-manual', 'aria-label': 'Texto de la entrada' },
       handleClickOn: (_v, _p, node) => {
         if (node.type.name === 'mention') { navigate(`/w/${worldId}/e/${node.attrs.id}`); return true }
         return false
@@ -126,13 +126,13 @@ export function Editor({ worldId, entryId, content, onChange }: {
 
   if (!editor) return null
   const btn = (active: boolean, onClick: () => void, icon: React.ReactNode, title: string) => (
-    <button title={title} onMouseDown={e => { e.preventDefault(); onClick() }}
-      className={`rounded p-1.5 ${active ? 'bg-accent/25 text-accent-soft' : 'text-ink-300 hover:bg-ink-800'}`}>{icon}</button>
+    <button title={title} aria-label={title} aria-pressed={active} onMouseDown={e => { e.preventDefault(); onClick() }}
+      className={`p-1.5 ${active ? 'bg-ink text-leaf' : 'text-ink hover:bg-leaf-2'}`}>{icon}</button>
   )
   const c = () => editor.chain().focus()
   return (
     <div>
-      <div className="sticky top-0 z-10 mb-4 flex flex-wrap gap-0.5 rounded-lg border border-ink-800 bg-ink-900/95 p-1 backdrop-blur">
+      <div role="toolbar" aria-label="Formato" className="sticky top-0 z-10 mb-5 flex flex-wrap gap-0.5 border-y border-ink bg-leaf py-1">
         {btn(editor.isActive('heading', { level: 1 }), () => c().toggleHeading({ level: 1 }).run(), <Heading1 size={16} />, 'Título')}
         {btn(editor.isActive('heading', { level: 2 }), () => c().toggleHeading({ level: 2 }).run(), <Heading2 size={16} />, 'Subtítulo')}
         {btn(editor.isActive('bold'), () => c().toggleBold().run(), <Bold size={16} />, 'Negrita')}

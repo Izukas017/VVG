@@ -2,8 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search } from 'lucide-react'
-import { db } from '../db'
-import { TypeIcon } from './TypeIcon'
+import { callNumber, db } from '../db'
+import { TypeMark } from './TypeIcon'
 
 export function SearchPalette({ worldId, open, onClose }: { worldId: string; open: boolean; onClose: () => void }) {
   const [q, setQ] = useState('')
@@ -22,29 +22,30 @@ export function SearchPalette({ worldId, open, onClose }: { worldId: string; ope
   if (!open) return null
   const go = (id: string) => { navigate(`/w/${worldId}/e/${id}`); onClose() }
   return (
-    <div className="fixed inset-0 z-40 flex items-start justify-center bg-black/60 pt-[15vh]" onMouseDown={onClose}>
-      <div className="w-full max-w-lg overflow-hidden rounded-xl border border-ink-700 bg-ink-900 shadow-2xl" onMouseDown={e => e.stopPropagation()}>
-        <div className="flex items-center gap-2 border-b border-ink-800 px-4">
-          <Search size={16} className="text-ink-500" />
-          <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar entradas…"
+    <div className="fixed inset-0 z-40 flex items-start justify-center bg-ink/55 px-3 pt-[12vh]" onMouseDown={onClose}>
+      <div role="dialog" aria-label="Buscar entradas" className="leaf w-full max-w-xl" onMouseDown={e => e.stopPropagation()}>
+        <div className="flex items-center gap-2 border-b border-ink px-4">
+          <Search size={17} aria-hidden />
+          <input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Busca por nombre, resumen o etiqueta"
             onKeyDown={e => {
               if (e.key === 'Escape') onClose()
               if (e.key === 'ArrowDown') { e.preventDefault(); setSel(s => Math.min(s + 1, results.length - 1)) }
               if (e.key === 'ArrowUp') { e.preventDefault(); setSel(s => Math.max(s - 1, 0)) }
               if (e.key === 'Enter' && results[sel]) go(results[sel].id)
             }}
-            className="w-full bg-transparent py-3 text-sm outline-none placeholder:text-ink-500" />
+            className="w-full bg-transparent py-3.5 text-[17px] outline-none" />
         </div>
-        <div className="max-h-80 overflow-y-auto p-1">
-          {results.length === 0 && <div className="px-3 py-6 text-center text-sm text-ink-500">Nada por aquí</div>}
+        <div className="max-h-[60vh] overflow-y-auto p-1">
+          {results.length === 0 && <div className="px-3 py-8 text-center font-serif text-[17px] italic text-ink-2">{entries.length ? 'Nada coincide con esa búsqueda.' : 'Este mundo aún no tiene entradas.'}</div>}
           {results.map((e, i) => (
             <button key={e.id} onClick={() => go(e.id)} onMouseEnter={() => setSel(i)}
-              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left ${i === sel ? 'bg-ink-800' : ''}`}>
-              <TypeIcon type={e.type} />
-              <div className="min-w-0">
-                <div className="truncate text-sm">{e.title}</div>
-                {e.summary && <div className="truncate text-xs text-ink-500">{e.summary}</div>}
+              className={`flex w-full items-center gap-3 px-3 py-2 text-left ${i === sel ? 'bg-ink text-leaf' : ''}`}>
+              <TypeMark type={e.type} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[15px] font-semibold">{e.title}</div>
+                {e.summary && <div className={`truncate font-serif text-[15px] ${i === sel ? 'text-leaf/80' : 'text-ink-2'}`}>{e.summary}</div>}
               </div>
+              <span className={`font-mono text-[11px] ${i === sel ? 'text-leaf/80' : 'text-ink-2'}`}>{callNumber(e, entries)}</span>
             </button>
           ))}
         </div>

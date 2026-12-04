@@ -1,30 +1,133 @@
+@import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource-variable/eb-garamond/wght.css";
+@import "@fontsource-variable/eb-garamond/wght-italic.css";
+@import "@fontsource-variable/martian-mono/wdth.css";
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Fraunces", Georgia, serif;
-  --color-ink-950: #0e0d14;
-  --color-ink-900: #16151f;
-  --color-ink-850: #1c1b27;
-  --color-ink-800: #24232f;
-  --color-ink-700: #33313f;
-  --color-ink-500: #6b6880;
-  --color-ink-300: #a9a6bb;
-  --color-ink-100: #e9e7f2;
-  --color-accent: #7c5cff;
-  --color-accent-soft: #a993ff;
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "EB Garamond Variable", Georgia, serif;
+  --font-mono: "Martian Mono Variable", ui-monospace, monospace;
+
+  /* Hoja de acetato y tinta */
+  --color-leaf: #f4efe4;
+  --color-leaf-2: #e9e1cf;
+  --color-leaf-3: #d9cfb8;
+  --color-ink: #151310;
+  --color-ink-2: #4a443b;
+  --color-ink-3: #6b6254;
+  --color-spine: #1d1a16;
+  --color-spine-2: #2a2620;
+  --color-spine-text: #ece5d6;
+  --color-spine-mute: #a99f8c;
+
+  /* Cartones de sección, a plena saturación */
+  --color-oxide: #de6329;
+  --color-grass: #4f9a3a;
+  --color-chrome: #f2c12e;
+  --color-ultra: #2a4db5;
+  --color-violet: #6f45b6;
+  --color-teal: #12978d;
+  --color-sienna: #8e4a2b;
+  --color-vermilion: #cf3426;
+}
+
+:root {
+  --board: var(--color-sienna);
+  --shadow-leaf: 2px 3px 6px rgb(21 19 16 / 0.28);
+  --hinge: 90ms steps(2, jump-none);
 }
 
 html, body, #root { height: 100%; }
-body { @apply bg-ink-950 text-ink-100 font-sans antialiased; }
+body {
+  @apply bg-spine font-sans text-ink antialiased;
+  font-variation-settings: "wdth" 100;
+  caret-color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
 
-.tiptap { outline: none; min-height: 12rem; }
+/* Superficies del navegador (en base, para que las utilidades puedan anularlo) */
+@layer base {
+  ::selection { background: var(--color-chrome); color: var(--color-ink); }
+  :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+  .spine :focus-visible { outline-color: var(--color-chrome); }
+  textarea.autosize { field-sizing: content; resize: none; overflow: hidden; }
+}
+* { scrollbar-width: thin; scrollbar-color: var(--color-leaf-3) transparent; }
+.spine * { scrollbar-color: var(--color-spine-2) transparent; }
+input::placeholder, textarea::placeholder { color: var(--color-ink-3); opacity: 1; }
+
+/* Voz condensada para cabeceras y controles */
+@utility cond { font-variation-settings: "wdth" 75; }
+@utility label {
+  font-family: var(--font-mono); font-size: 11px; line-height: 1.4; text-transform: uppercase;
+  letter-spacing: 0.06em; font-variation-settings: "wdth" 85;
+}
+
+/* Hoja sobre su cartón: sombra corta, abisagrada por el borde perforado */
+.leaf {
+  @apply relative border border-ink bg-leaf;
+  box-shadow: var(--shadow-leaf);
+  transform-origin: left center;
+  animation: hinge var(--hinge) both;
+}
+.leaf-holes::before, .leaf-holes::after {
+  content: none; position: absolute; left: 14px; width: 12px; height: 12px; border-radius: 999px;
+  background: var(--board); box-shadow: inset 1px 1px 2px rgb(21 19 16 / 0.45);
+}
+.leaf-holes::before { top: 28px; }
+.leaf-holes::after { top: 72px; }
+@media (min-width: 640px) { .leaf-holes::before, .leaf-holes::after { content: ""; } }
+@keyframes hinge { from { transform: perspective(1200px) rotateY(-5deg); } to { transform: none; } }
+.tab { transition: width var(--hinge), margin var(--hinge); }
+@media (prefers-reduced-motion: reduce) {
+  .leaf { animation: none; }
+  .tab { transition: none; }
+}
+
+/* Botones del manual */
+.btn {
+  @apply cond inline-flex items-center justify-center gap-2 border border-ink px-3 py-1.5 text-[13px] font-semibold uppercase tracking-[0.04em] text-ink;
+}
+.btn:hover { @apply bg-leaf-2; }
+.btn:active, .btn[aria-pressed="true"] { @apply bg-ink text-leaf; }
+.btn-primary { @apply bg-chrome; }
+.btn-primary:hover { background: #e3b11f; }
+.btn-danger { @apply border-vermilion text-vermilion; }
+.btn-danger:hover { @apply bg-vermilion text-leaf; }
+.btn:disabled { @apply cursor-not-allowed border-ink-3 text-ink-3 bg-transparent; }
+
+.field { @apply border border-ink bg-leaf px-3 py-2 text-[15px] outline-none; }
+.field:focus { @apply bg-white/60; box-shadow: inset 0 0 0 1px var(--color-ink); }
+
+/* Editor */
+.tiptap { outline: none; min-height: 14rem; }
 .tiptap p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
-  @apply text-ink-500 float-left h-0 pointer-events-none;
+  @apply pointer-events-none float-left h-0 text-ink-3 italic;
 }
+.prose-manual {
+  @apply font-serif text-ink;
+  font-size: 1.1875rem; line-height: 1.7; max-width: 68ch;
+}
+.prose-manual p { margin: 0 0 0.9em; }
+.prose-manual h1, .prose-manual h2 {
+  @apply cond font-sans font-bold uppercase text-ink;
+  letter-spacing: 0.01em; margin: 1.6em 0 0.4em; line-height: 1.1;
+}
+.prose-manual h1 { font-size: 1.75rem; }
+.prose-manual h2 { font-size: 1.3rem; }
+.prose-manual ul { list-style: square; padding-left: 1.3em; margin: 0 0 0.9em; }
+.prose-manual ol { list-style: decimal; padding-left: 1.5em; margin: 0 0 0.9em; }
+.prose-manual li::marker { color: var(--color-ink-2); }
+.prose-manual blockquote { @apply border border-ink-3 bg-leaf-2 px-4 py-2 italic; margin: 0 0 0.9em; }
+.prose-manual hr { @apply my-6 border-t border-ink; }
+.prose-manual strong { font-weight: 650; }
+.prose-manual a:not(.mention) { text-decoration: underline; text-underline-offset: 3px; }
 .mention {
-  @apply text-accent-soft bg-accent/15 rounded px-1 py-0.5 no-underline cursor-pointer;
+  @apply cursor-pointer font-semibold text-ink;
+  text-decoration-line: underline; text-decoration-color: var(--color-chrome);
+  text-decoration-thickness: 3px; text-underline-offset: 3px;
 }
-.mention:hover { @apply bg-accent/30; }
+.mention:hover { background: color-mix(in srgb, var(--color-chrome) 35%, transparent); }

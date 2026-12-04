@@ -68,12 +68,14 @@ export async function createEntry(
     content: null, links: [],
     createdAt: now, updatedAt: now,
   })
+  touchedThisSession.add(id)
   await db.worlds.update(worldId, { updatedAt: now })
   return id
 }
 
 export async function updateEntry(id: string, patch: Partial<Entry>) {
   const now = Date.now()
+  touchedThisSession.add(id)
   await db.entries.update(id, { ...patch, updatedAt: now })
   const e = await db.entries.get(id)
   if (e) await db.worlds.update(e.worldId, { updatedAt: now })
@@ -128,11 +130,24 @@ export async function importWorld(data: Awaited<ReturnType<typeof exportWorld>>)
   return worldId
 }
 
-export const TYPE_META: Record<EntryType, { label: string; plural: string; color: string }> = {
-  character: { label: 'Personaje', plural: 'Personajes', color: '#ff6b8b' },
-  place: { label: 'Lugar', plural: 'Lugares', color: '#2bc4a6' },
-  thing: { label: 'Objeto', plural: 'Objetos', color: '#f5a524' },
-  group: { label: 'Grupo', plural: 'Grupos', color: '#3b9eff' },
-  event: { label: 'Evento', plural: 'Eventos', color: '#e05cff' },
-  lore: { label: 'Lore', plural: 'Lore', color: '#a993ff' },
+/** Cada tipo es una división del manual: su cartón, su pestaña y su prefijo de código. */
+export const TYPE_META: Record<EntryType, { label: string; plural: string; color: string; onColor: string; code: string }> = {
+  character: { label: 'Personaje', plural: 'Personajes', color: '#de6329', onColor: '#151310', code: 'PJ' },
+  place: { label: 'Lugar', plural: 'Lugares', color: '#4f9a3a', onColor: '#151310', code: 'LU' },
+  thing: { label: 'Objeto', plural: 'Objetos', color: '#f2c12e', onColor: '#151310', code: 'OB' },
+  group: { label: 'Grupo', plural: 'Grupos', color: '#2a4db5', onColor: '#f4efe4', code: 'GR' },
+  event: { label: 'Evento', plural: 'Eventos', color: '#6f45b6', onColor: '#f4efe4', code: 'EV' },
+  lore: { label: 'Lore', plural: 'Lore', color: '#12978d', onColor: '#151310', code: 'LO' },
 }
+
+export const TYPES = Object.keys(TYPE_META) as EntryType[]
+
+/** Código de catálogo estable: prefijo del tipo + orden de creación dentro del tipo. */
+export function callNumber(entry: Pick<Entry, 'id' | 'type'>, all: Pick<Entry, 'id' | 'type' | 'createdAt'>[]) {
+  const same = all.filter(e => e.type === entry.type).sort((a, b) => a.createdAt - b.createdAt)
+  const n = same.findIndex(e => e.id === entry.id) + 1
+  return `${TYPE_META[entry.type].code}·${String(Math.max(n, 1)).padStart(3, '0')}`
+}
+
+/** Entradas tocadas en esta sesión: llevan la marca de agujero relleno hasta cerrar la app. */
+export const touchedThisSession = new Set<string>()
