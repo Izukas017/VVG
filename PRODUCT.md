@@ -29,11 +29,12 @@ Gratis y abierto: sin planes de pago, sin límites de documentos ni de mundos, y
 ## Capabilities and Constraints
 
 - Mundos (crear, borrar, exportar e importar JSON).
-- Entradas por tipo: personaje, lugar, objeto, grupo, evento, lore. Editor de texto rico (TipTap), enlaces `@` con referencias inversas ("Mencionado en"), ficha lateral con imagen y campos, etiquetas.
+- Entradas por tipo: personaje, lugar, objeto, grupo, evento, lore, mapa, sesión. Editor de texto rico (TipTap), enlaces `@` con referencias inversas ("Mencionado en"), ficha lateral con imagen y campos, etiquetas.
 - Carpetas anidadas con arrastrar y soltar; portada del mundo por secciones; Explorar con filtros; búsqueda Ctrl+K.
 - Datos solo en local (IndexedDB), sin cuentas ni servidor.
 - Stack: Vite + React + TypeScript + Tailwind 4 + Dexie, empaquetado con Tauri 2.
-- Pendiente: mapas interactivos, grafo de relaciones, timeline, herramientas de rol (fichas 5e, stat blocks).
+- Mapas (Gato MapMaker) con chinchetas, línea temporal con calendario propio, relaciones tipadas, grafo, árbol genealógico, plantillas, bloque de estadísticas 5e, diario de sesiones, secretos del máster, exportación para jugadores y sincronización mediante archivo vinculado.
+- Sin servidor: compartir es un HTML exportado; sincronizar, un archivo en una carpeta en la nube del usuario.
 
 ## Brand Commitments
 

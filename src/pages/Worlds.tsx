@@ -1,8 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Download, Plus, Trash2, Upload } from 'lucide-react'
-import { createWorld, db, deleteWorld, exportWorld, importWorld } from '../db'
+import { Cloud, Download, Plus, Trash2, Upload } from 'lucide-react'
+import { createWorld, db, deleteWorld, exportWorld, importWorld, isWorldFile, replaceWorld } from '../db'
+import { openLinkedFile, syncSupported } from '../sync'
 import { downloadJSON, timeAgo } from '../util'
 
 export function Worlds() {
@@ -43,6 +44,16 @@ export function Worlds() {
               placeholder="Nombre del nuevo mundo, p. ej. Las Marcas de Ceniza" className="field min-w-[240px] flex-1" />
             <button type="submit" className="btn btn-gold px-5"><Plus size={16} aria-hidden /> Crear mundo</button>
             <button type="button" onClick={() => fileRef.current?.click()} className="btn"><Upload size={15} aria-hidden /> Importar</button>
+            {syncSupported && (
+              <button type="button" title="Abrir un mundo sincronizado desde Dropbox, Drive… (lo vinculas en sus Ajustes)" className="btn" onClick={async () => {
+                setError(null)
+                try {
+                  const r = await openLinkedFile()
+                  if (r.result === 'kept') alert('La versión de este equipo es igual o más nueva que la del archivo; se queda la de aquí y se seguirá guardando en el archivo.')
+                  navigate(`/w/${r.worldId}`)
+                } catch (err) { if ((err as Error).name !== 'AbortError') setError('Ese archivo no es un mundo de VVG.') }
+              }}><Cloud size={15} aria-hidden /> Abrir mundo vinculado</button>
+            )}
           </form>
           {needsName && <p id="name-hint" className="mt-2 text-[15px] text-blood">Ponle un nombre al mundo para crearlo.</p>}
           {error && <p role="alert" className="mt-2 text-[15px] text-blood">{error}</p>}
@@ -50,7 +61,14 @@ export function Worlds() {
             const f = e.target.files?.[0]
             if (!f) return
             setError(null)
-            try { navigate(`/w/${await importWorld(JSON.parse(await f.text()))}`) }
+            try {
+              const data = JSON.parse(await f.text())
+              // Si ese mundo ya está aquí, ofrece actualizarlo en vez de duplicarlo
+              const existing = isWorldFile(data) ? await db.worlds.get(data.world!.id) : undefined
+              if (existing && confirm(`"${existing.name}" ya está en este equipo. ¿Sustituirlo por la versión del archivo? (Cancelar = importarlo como copia aparte)`))
+                navigate(`/w/${await replaceWorld(data)}`)
+              else navigate(`/w/${await importWorld(data)}`)
+            }
             catch { setError(`"${f.name}" no es un mundo exportado de VVG. Exporta uno desde esta lista y vuelve a probar.`) }
             e.target.value = ''
           }} />

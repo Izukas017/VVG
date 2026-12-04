@@ -16,6 +16,19 @@ Herramienta de worldbuilding: mundos, wiki y entradas enlazadas. Web + app de es
 - Todo se guarda en local (IndexedDB), sin servidor.
 - **Mapas con Gato MapMaker** (ver abajo).
 
+## Novedades (v0.2)
+
+- **Línea temporal** con **calendario propio** del mundo (meses y era): pon fecha (y fecha final) a cualquier entrada.
+- **Relaciones** tipadas entre entradas (familia, aliados, enemigos, miembro de, vive en, posee…), visibles desde las dos puntas.
+- **Grafo** interactivo de menciones `@` y relaciones, con filtro por tipo y vista centrada en una entrada.
+- **Árbol genealógico** generado a partir de las relaciones de familia.
+- **Plantillas**: PNJ, criatura 5e, ciudad, mazmorra, facción, deidad, objeto mágico, sesión, suceso… y las tuyas («Plantilla» en la cabecera de una entrada).
+- **Bloque de estadísticas 5e** editable en personajes y grupos.
+- **Diario de sesiones**: tipo «Sesión» con numeración y quién apareció.
+- **Secretos del máster**: entradas secretas y bloques «Solo para el máster» dentro del texto.
+- **Exportar para jugadores**: un único HTML de solo lectura sin secretos.
+- **Sincronizar entre equipos**: vincula un mundo a un archivo en Dropbox/Drive/OneDrive y se guarda solo (Chrome, Edge y app de Windows). Importar un mundo que ya existe ofrece actualizarlo en vez de duplicarlo.
+
 ## Gato MapMaker
 
 VVG incluye [Gato MapMaker](https://github.com/Izukas017/gato-mapmaker) en `mapmaker/` (se abre en `mapmaker.html`).

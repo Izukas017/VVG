@@ -1,23 +1,29 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
-  ArrowLeft, ChevronDown, Map as MapIcon, ChevronRight, Compass, FolderPlus, Home, Menu, MoreHorizontal, Pencil, Plus, Search, Trash2, X,
+  ArrowLeft, CalendarRange, Dices, GitFork, Network, Settings, ChevronDown, Map as MapIcon, ChevronRight, Compass, FolderPlus, Home, Menu, MoreHorizontal, Pencil, Plus, Search, Trash2, X,
 } from 'lucide-react'
-import { createEntry, createFolder, db, deleteFolder, touchedThisSession } from '../db'
+import { createFolder, db, deleteFolder, touchedThisSession } from '../db'
 import type { Entry, Folder } from '../types'
 import { TypeIcon } from '../components/TypeIcon'
 import { SearchPalette } from '../components/SearchPalette'
 import { mapmakerUrl } from '../maps'
+import { NewEntryDialog } from '../components/NewEntryDialog'
+import { pushIfLinked, remoteIsNewer } from '../sync'
+import { replaceWorld, type WorldFile } from '../db'
 
 export function WorldLayout() {
   const { worldId = '' } = useParams()
   const location = useLocation()
   const world = useLiveQuery(() => db.worlds.get(worldId), [worldId])
-  const folders = useLiveQuery(() => db.folders.where('worldId').equals(worldId).sortBy('order'), [worldId]) ?? []
-  const entries = useLiveQuery(() => db.entries.where('worldId').equals(worldId).toArray(), [worldId]) ?? []
+  const foldersQ = useLiveQuery(() => db.folders.where('worldId').equals(worldId).sortBy('order'), [worldId])
+  const entriesQ = useLiveQuery(() => db.entries.where('worldId').equals(worldId).toArray(), [worldId])
+  const folders = foldersQ ?? []
+  const entries = entriesQ ?? []
   const [search, setSearch] = useState(false)
   const [drawer, setDrawer] = useState(false)
+  const [creating, setCreating] = useState<{ folderId: string | null } | null>(null)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -29,6 +35,21 @@ export function WorldLayout() {
   }, [])
   useEffect(() => setDrawer(false), [location.pathname, location.search])
 
+  // Sincronización: guarda en el archivo vinculado 1,5 s después del último cambio.
+  // La firma no incluye world.updatedAt, que el propio guardado actualiza.
+  const signature = world && foldersQ && entriesQ ? JSON.stringify([world.name, world.description, world.cover?.length, world.calendar, world.templates?.length,
+    folders.map(f => [f.id, f.name, f.parentId]), entries.length, Math.max(0, ...entries.map(e => e.updatedAt))]) : ''
+  const [remote, setRemote] = useState<WorldFile | null>(null)
+  const firstSig = useRef<string | null>(null)
+  useEffect(() => { firstSig.current = null; setRemote(null) }, [worldId])
+  useEffect(() => {
+    if (!signature) return
+    if (firstSig.current === null) { firstSig.current = signature; remoteIsNewer(worldId).then(d => setRemote(d || null)); return }
+    if (signature === firstSig.current || remote) return
+    const t = window.setTimeout(() => pushIfLinked(worldId), 1500)
+    return () => window.clearTimeout(t)
+  }, [signature, worldId, remote])
+
   if (world === undefined) return null
   if (world === null) return (
     <div className="grid h-full place-items-center p-6">
@@ -39,7 +60,7 @@ export function WorldLayout() {
     </div>
   )
 
-  const newEntry = async (folderId: string | null = null) => navigate(`/w/${worldId}/e/${await createEntry(worldId, { folderId })}`)
+  const newEntry = (folderId: string | null = null) => setCreating({ folderId })
   const newFolder = async (parentId: string | null = null) => {
     const n = prompt('Nombre de la carpeta')
     if (n?.trim()) await createFolder(worldId, n.trim(), parentId)
@@ -78,7 +99,12 @@ export function WorldLayout() {
         </button>
         <NavLink end to={`/w/${worldId}`} className={navItem}><Home size={17} aria-hidden /> Portada</NavLink>
         <NavLink to={`/w/${worldId}/explore`} className={navItem}><Compass size={17} aria-hidden /> Explorar</NavLink>
+        <NavLink to={`/w/${worldId}/timeline`} className={navItem}><CalendarRange size={17} aria-hidden /> Línea temporal</NavLink>
+        <NavLink to={`/w/${worldId}/graph`} className={navItem}><Network size={17} aria-hidden /> Grafo</NavLink>
+        <NavLink to={`/w/${worldId}/family`} className={navItem}><GitFork size={17} aria-hidden /> Árbol genealógico</NavLink>
+        <NavLink to={`/w/${worldId}/sessions`} className={navItem}><Dices size={17} aria-hidden /> Sesiones</NavLink>
         <a href={mapmakerUrl({ returnHash: location.pathname })} className={navItem({ isActive: false })}><MapIcon size={17} aria-hidden /> Gato MapMaker</a>
+        <NavLink to={`/w/${worldId}/settings`} className={navItem}><Settings size={17} aria-hidden /> Ajustes y compartir</NavLink>
       </nav>
       <div className="mx-4 mt-4 gilt-rule opacity-60" />
       <div className="flex items-center justify-between px-4 pb-1 pt-3">
@@ -116,11 +142,19 @@ export function WorldLayout() {
           <button aria-label="Buscar" onClick={() => setSearch(true)} className="rounded p-2 text-parch"><Search size={19} /></button>
           <button onClick={() => newEntry()} className="btn btn-gold px-2.5 py-1"><Plus size={16} aria-hidden /><span className="sr-only sm:not-sr-only">Nueva</span></button>
         </div>
+        {remote && (
+          <div role="alert" className="flex flex-wrap items-center gap-3 border-b border-gold-deep/60 bg-gold/10 px-4 py-2 text-[15px] text-gold-2">
+            El archivo vinculado tiene una versión más nueva de este mundo (editada en otro equipo).
+            <button className="btn btn-gold py-1" onClick={async () => { await replaceWorld(remote); firstSig.current = null; setRemote(null) }}>Cargarla</button>
+            <button className="btn btn-ghost py-1" onClick={() => setRemote(null)}>Seguir con esta</button>
+          </div>
+        )}
         <div key={location.pathname} className="page-in min-h-0 flex-1 overflow-y-auto">
           <Outlet />
         </div>
       </main>
       <SearchPalette worldId={worldId} open={search} onClose={() => setSearch(false)} />
+      <NewEntryDialog world={world} folderId={creating?.folderId ?? null} open={!!creating} onClose={() => setCreating(null)} />
     </div>
   )
 }

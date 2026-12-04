@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ImagePlus, Plus, Trash2, X } from 'lucide-react'
+import { BookmarkPlus, EyeOff, GitFork, ImagePlus, Network, Plus, Swords, Trash2, X } from 'lucide-react'
+import { nanoid } from 'nanoid'
 import type { JSONContent } from '@tiptap/react'
 import { db, deleteEntry, TYPE_META, TYPES, updateEntry } from '../db'
 import type { Entry, EntryType, InfoField } from '../types'
@@ -10,16 +11,12 @@ import { TypeIcon } from '../components/TypeIcon'
 import { Cover } from '../components/Cover'
 import { MapPanel, mergeLinks } from '../components/MapPanel'
 import { fileToDataURL, timeAgo } from '../util'
-
-const DEFAULT_FIELDS: Record<EntryType, string[]> = {
-  character: ['Raza', 'Edad', 'Afiliación', 'Ubicación'],
-  place: ['Tipo', 'Región', 'Población', 'Gobernante'],
-  thing: ['Tipo', 'Origen', 'Propietario'],
-  group: ['Tipo', 'Líder', 'Sede', 'Fundación'],
-  event: ['Fecha', 'Lugar', 'Resultado'],
-  lore: ['Categoría'],
-  map: ['Región', 'Escala'],
-}
+import { DEFAULT_FIELDS, EMPTY_STATBLOCK } from '../templates'
+import { calendarOf } from '../calendar'
+import { DateInput } from '../components/DateInput'
+import { RelationsPanel } from '../components/RelationsPanel'
+import { StatBlockCard } from '../components/StatBlockCard'
+import { RELATION_KINDS, type RelationKind } from '../relations'
 
 export function EntryPage() {
   const { worldId = '', entryId = '' } = useParams()
@@ -38,6 +35,19 @@ function EntryView({ entry }: { entry: Entry }) {
   const navigate = useNavigate()
   const backlinks = useLiveQuery(() => db.entries.where('links').equals(entry.id).toArray(), [entry.id]) ?? []
   const folders = useLiveQuery(() => db.folders.where('worldId').equals(entry.worldId).toArray(), [entry.worldId]) ?? []
+  const world = useLiveQuery(() => db.worlds.get(entry.worldId), [entry.worldId])
+  const all = useLiveQuery(() => db.entries.where('worldId').equals(entry.worldId).toArray(), [entry.worldId]) ?? []
+  const cal = calendarOf(world)
+  const hasFamily = entry.type === 'character' && all.some(e => (e.relations ?? []).some(r =>
+    RELATION_KINDS[r.kind as RelationKind]?.family && (e.id === entry.id || r.target === entry.id)))
+  const saveTemplate = async () => {
+    const name = prompt('Nombre de la plantilla', `${TYPE_META[entry.type].label}: ${entry.title}`)
+    if (!name?.trim() || !world) return
+    const t = { id: nanoid(8), name: name.trim(), type: entry.type, fields: entry.infobox.map(f => f.key).filter(Boolean),
+      content: entry.content, statblock: !!entry.statblock }
+    await db.worlds.update(world.id, { templates: [...(world.templates ?? []), t] })
+    alert(`Plantilla "${t.name}" guardada. Aparecerá al crear una entrada nueva.`)
+  }
   const [saving, setSaving] = useState(false)
   const timer = useRef<number | undefined>(undefined)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -101,6 +111,10 @@ function EntryView({ entry }: { entry: Entry }) {
             placeholder="Una línea que lo resuma: quién es o qué es, de un vistazo"
             onChange={e => { const v = e.target.value.replace(/\n/g, ' '); setSummary(v); patch({ summary: v }) }}
             className="autosize min-w-0 flex-1 basis-[28rem] bg-transparent font-display text-[1.3rem] italic text-parch-2 outline-none" />
+          <button onClick={() => patch({ secret: !entry.secret })} aria-pressed={!!entry.secret}
+            title="Una entrada secreta no sale en la versión para jugadores"
+            className="btn px-2.5 py-1 text-[14px]"><EyeOff size={14} aria-hidden /> Secreta</button>
+          <button onClick={saveTemplate} title="Guardar sus campos y su estructura como plantilla" className="btn btn-ghost px-2.5 py-1 text-[14px]"><BookmarkPlus size={14} aria-hidden /> Plantilla</button>
           <span className="text-[13px] text-dim" aria-live="polite">{saving ? 'Guardando…' : `Guardado ${timeAgo(entry.updatedAt)}`}</span>
           <button onClick={async () => {
             if (confirm(`¿Borrar "${entry.title}"? Los enlaces que apuntan aquí quedarán rotos.`)) { await deleteEntry(entry.id); navigate(`/w/${entry.worldId}`) }
@@ -122,6 +136,7 @@ function EntryView({ entry }: { entry: Entry }) {
         <div className="mt-8 flex flex-col gap-10 xl:flex-row">
           <article className="min-w-0 flex-1">
             {entry.type === 'map' && <MapPanel entry={entry} mentions={collectMentions(entry.content)} />}
+            {entry.statblock && <StatBlockCard sb={entry.statblock} name={title} onChange={statblock => patch({ statblock })} onRemove={() => patch({ statblock: null })} />}
             <Editor worldId={entry.worldId} entryId={entry.id} content={entry.content} onChange={onContent} />
           </article>
 
@@ -169,9 +184,33 @@ function EntryView({ entry }: { entry: Entry }) {
                     <button onClick={() => patch({ infobox: DEFAULT_FIELDS[entry.type].map(key => ({ key, value: '' })) })}
                       className="btn btn-ghost flex-1 py-1 text-[14px]">Campos de {meta.label.toLowerCase()}</button>
                   )}
+                  {!entry.statblock && (entry.type === 'character' || entry.type === 'group') && (
+                    <button onClick={() => patch({ statblock: { ...EMPTY_STATBLOCK } })} title="Añadir bloque de estadísticas de 5e"
+                      className="btn btn-ghost flex-1 py-1 text-[14px]"><Swords size={14} aria-hidden /> Estadísticas</button>
+                  )}
                 </div>
               </div>
             </section>
+
+            <section aria-labelledby="when">
+              <div className="flex items-baseline justify-between">
+                <h2 id="when" className="display text-[1.3rem] text-parch">Cronología</h2>
+                <Link to={`/w/${entry.worldId}/timeline`} className="text-[14px] text-gold-2 hover:text-gold">Ver línea temporal</Link>
+              </div>
+              <div className="mt-2 gilt-rule opacity-60" />
+              <div className="mt-3 space-y-3">
+                <DateInput label={entry.type === 'character' ? 'Nacimiento' : entry.type === 'session' ? 'Fecha en el mundo' : 'Fecha'}
+                  value={entry.date} cal={cal} onChange={date => patch(date ? { date } : { date: null, endDate: null })} />
+                {entry.date && <DateInput label={entry.type === 'character' ? 'Muerte' : 'Hasta (opcional)'}
+                  value={entry.endDate} cal={cal} onChange={endDate => patch({ endDate })} />}
+              </div>
+            </section>
+
+            <RelationsPanel entry={entry} all={all} />
+            <div className="flex flex-wrap gap-2">
+              <Link to={`/w/${entry.worldId}/graph?focus=${entry.id}`} className="btn flex-1"><Network size={15} aria-hidden /> Ver en el grafo</Link>
+              {hasFamily && <Link to={`/w/${entry.worldId}/family/${entry.id}`} className="btn flex-1"><GitFork size={15} aria-hidden /> Árbol</Link>}
+            </div>
 
             <section aria-labelledby="xref">
               <h2 id="xref" className="display text-[1.3rem] text-parch">Mencionado en</h2>

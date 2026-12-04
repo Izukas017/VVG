@@ -6,8 +6,9 @@ import type { SuggestionProps, SuggestionKeyDownProps } from '@tiptap/suggestion
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Bold, Heading1, Heading2, Italic, List, ListOrdered, Quote, Strikethrough, Minus,
+  Bold, EyeOff, Heading1, Heading2, Italic, List, ListOrdered, Quote, Strikethrough, Minus,
 } from 'lucide-react'
+import { Secret } from './secret'
 import { db } from '../db'
 import type { Entry } from '../types'
 import { TypeIcon } from './TypeIcon'
@@ -112,6 +113,7 @@ export function Editor({ worldId, entryId, content, onChange }: {
       StarterKit.configure({ link: { openOnClick: false } }),
       Placeholder.configure({ placeholder: 'Escribe aquí. Usa @ para enlazar otra entrada del mundo.' }),
       mentionExtension(worldId, entryId),
+      Secret,
     ],
     content: content ?? '',
     editorProps: {
@@ -142,6 +144,8 @@ export function Editor({ worldId, entryId, content, onChange }: {
         {btn(editor.isActive('orderedList'), () => c().toggleOrderedList().run(), <ListOrdered size={16} />, 'Lista numerada')}
         {btn(editor.isActive('blockquote'), () => c().toggleBlockquote().run(), <Quote size={16} />, 'Cita')}
         {btn(false, () => c().setHorizontalRule().run(), <Minus size={16} />, 'Separador')}
+        <span className="mx-1 w-px self-stretch bg-bronze" aria-hidden />
+        {btn(editor.isActive('secret'), () => c().toggleSecret().run(), <EyeOff size={16} />, 'Secreto del máster (no sale en la versión para jugadores)')}
       </div>
       <EditorContent editor={editor} />
     </div>

@@ -103,6 +103,16 @@ body {
   font-family: var(--font-display); font-size: 1.15rem; margin: 0 0 1em;
 }
 .prose-epic hr { border: 0; @apply gilt-rule my-8; }
+/* Secreto del máster: borde discontinuo y rótulo, se omite en la exportación para jugadores */
+.prose-epic .secret {
+  position: relative; margin: 1.6em 0 1em; padding: 1em 1.1em 0.1em;
+  border: 1px dashed color-mix(in srgb, var(--color-gold) 55%, transparent); border-radius: 6px;
+  background: color-mix(in srgb, var(--color-gold) 5%, transparent);
+}
+.prose-epic .secret::before {
+  content: 'Solo para el máster'; position: absolute; top: -0.75em; left: 0.8em; padding: 0 0.45em;
+  background: var(--color-night); color: var(--color-gold); font-size: 0.8rem; font-weight: 500; letter-spacing: 0.02em;
+}
 .prose-epic strong { color: var(--color-parch); font-weight: 700; }
 .prose-epic a:not(.mention) { color: var(--color-gold-2); text-decoration: underline; text-underline-offset: 3px; }
 .mention {
