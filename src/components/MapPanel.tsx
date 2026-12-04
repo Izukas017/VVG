@@ -56,7 +56,13 @@ export function MapPanel({ entry, mentions }: { entry: Entry; mentions: string[]
   if (!entry.mapId || picking) {
     return (
       <MapPicker maps={maps} current={entry.mapId} newUrl={newUrl}
-        onPick={id => { updateEntry(entry.id, { mapId: id }); setPicking(false) }}
+        onPick={id => {
+          // Si la entrada aún tiene el título por defecto, toma el nombre del mapa
+          const name = maps?.find(m => m.id === id)?.name
+          const rename = name && /^Nuevo mapa$|^Sin título$|^$/.test(entry.title.trim())
+          updateEntry(entry.id, rename ? { mapId: id, title: name } : { mapId: id })
+          setPicking(false)
+        }}
         onCancel={entry.mapId ? () => setPicking(false) : undefined} onRefresh={refresh} />
     )
   }

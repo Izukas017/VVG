@@ -24,6 +24,7 @@ VVG incluye [Gato MapMaker](https://github.com/Izukas017/gato-mapmaker) en `mapm
 - **Editar en Gato MapMaker** abre ese mapa en el editor, y el botón **← VVG** guarda y vuelve a la entrada.
 - Los dos comparten la biblioteca de mapas del navegador (IndexedDB `gato_mapmaker_library`). En GitHub Pages, `izukas017.github.io/VVG` y `izukas017.github.io/gato-mapmaker` son el mismo origen, así que los mapas hechos en la web de Gato MapMaker también aparecen en VVG, y al revés.
 - Exportar un mundo de VVG no incluye los mapas: se guardan y exportan desde Gato MapMaker (`.ddraft.json`).
+- Para traer la última versión de Gato MapMaker: `scripts/sync-mapmaker.sh [rama]`. Copia su `src/`, vuelve a aplicar los cambios de VVG (`mapmaker/vvg.patch`) y apunta el commit en `mapmaker/UPSTREAM`.
 
 ## Desarrollo
 

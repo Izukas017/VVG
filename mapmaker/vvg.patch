@@ -1,0 +1,130 @@
+diff -ruN a/App.tsx b/App.tsx
+--- a/App.tsx	2026-12-04 09:29:29.270441478 +0000
++++ b/App.tsx	2026-12-04 09:29:29.278738715 +0000
+@@ -8,13 +8,39 @@
+ import { ToolRail } from './components/ToolRail';
+ import { TopBar } from './components/TopBar';
+ import { usePerf, useUiPrefs } from './store/useUiPrefs';
++import { getMap } from './store/mapLibrary';
++import { markOpenedMapSaved, saveCurrentMapNow, useMapStore } from './store/useMapStore';
++
++// Enlace desde VVG: ?map=<id> abre ese mapa, ?new=1 empieza uno nuevo y
++// ?return=<ruta de VVG> muestra el botón de volver. Solo se aceptan rutas
++// relativas de VVG para que el enlace no pueda llevar a otra web.
++const params = new URLSearchParams(window.location.search);
++const linkedMapId = params.get('map');
++const startNew = params.has('new');
++const rawReturn = params.get('return');
++const returnTo = rawReturn && /^\.\/(index\.html)?#\//.test(rawReturn) ? rawReturn : null;
+ 
+ export function App() {
+-  const [showNew, setShowNew] = useState(false);
++  const [showNew, setShowNew] = useState(startNew);
+   const [showExport, setShowExport] = useState(false);
+   const [showSettings, setShowSettings] = useState(false);
+   // The map menu greets the user when the page opens.
+-  const [showLibrary, setShowLibrary] = useState(true);
++  const [showLibrary, setShowLibrary] = useState(!linkedMapId && !startNew);
++
++  useEffect(() => {
++    if (!linkedMapId) return;
++    (async () => {
++      await saveCurrentMapNow();
++      const doc = await getMap(linkedMapId).catch(() => undefined);
++      if (!doc) {
++        alert('Ese mapa ya no está en tu biblioteca. Elige otro.');
++        setShowLibrary(true);
++        return;
++      }
++      useMapStore.getState().loadDocument(doc, linkedMapId);
++      markOpenedMapSaved();
++    })();
++  }, []);
+   const appVariant = useUiPrefs((s) => s.appVariant);
+   const perf = usePerf();
+ 
+@@ -36,6 +62,7 @@
+         onOpenExportDialog={() => setShowExport(true)}
+         onOpenSettingsDialog={() => setShowSettings(true)}
+         onOpenLibrary={() => setShowLibrary(true)}
++        returnTo={returnTo}
+       />
+       <main className="app-workspace">
+         <ToolRail />
+diff -ruN a/components/TopBar.tsx b/components/TopBar.tsx
+--- a/components/TopBar.tsx	2026-12-04 09:29:29.270769222 +0000
++++ b/components/TopBar.tsx	2026-12-04 09:29:29.279026121 +0000
+@@ -1,5 +1,6 @@
+ import React, { useRef, useState } from 'react';
+ import {
++  ArrowLeft,
+   Check,
+   ChevronDown,
+   Download,
+@@ -25,7 +26,7 @@
+ } from 'lucide-react';
+ import { saveProjectJson } from '../engine/exporter';
+ import { usePwaInstall } from '../hooks/usePwaInstall';
+-import { useMapStore } from '../store/useMapStore';
++import { saveCurrentMapNow, useMapStore } from '../store/useMapStore';
+ import { useUiPrefs } from '../store/useUiPrefs';
+ import type { MapDocument } from '../types/map';
+ 
+@@ -34,6 +35,7 @@
+   onOpenExportDialog: () => void;
+   onOpenSettingsDialog: () => void;
+   onOpenLibrary: () => void;
++  returnTo?: string | null; // ruta de VVG a la que volver
+ }
+ 
+ export function TopBar({
+@@ -41,6 +43,7 @@
+   onOpenExportDialog,
+   onOpenSettingsDialog,
+   onOpenLibrary,
++  returnTo,
+ }: TopBarProps) {
+   const doc = useMapStore((s) => s.doc);
+   const appVariant = useUiPrefs((s) => s.appVariant);
+@@ -89,6 +92,21 @@
+   return (
+     <header className="topbar">
+       <div className="topbar-group">
++        {returnTo && (
++          <a
++            href={returnTo}
++            className="topbar-btn primary"
++            title="Guarda el mapa y vuelve a tu mundo en VVG"
++            onClick={async (e) => {
++              e.preventDefault();
++              await saveCurrentMapNow();
++              window.location.href = returnTo;
++            }}
++            style={{ textDecoration: 'none' }}
++          >
++            <ArrowLeft size={14} /> VVG
++          </a>
++        )}
+         <div className="dropdown-wrap">
+           <button
+             type="button"
+diff -ruN a/main.tsx b/main.tsx
+--- a/main.tsx	2026-12-04 09:29:29.272356537 +0000
++++ b/main.tsx	2026-12-04 09:29:29.280582042 +0000
+@@ -5,15 +5,7 @@
+ import './styles/theme.css';
+ import { warmUpAssets } from './engine/warmup';
+ 
+-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+-  window.addEventListener('load', () => {
+-    navigator.serviceWorker
+-      .register(`${import.meta.env.BASE_URL}sw.js`)
+-      .catch(() => {
+-        // Ignore SW registration failure in restricted environments
+-      });
+-  });
+-}
++// Dentro de VVG no se registra el service worker de la versión independiente.
+ 
+ ReactDOM.createRoot(document.getElementById('root')!).render(
+   <React.StrictMode>
